@@ -8,7 +8,7 @@
 | Field | Value |
 | :--- | :--- |
 | **App Name** | CalmTask To-Do App |
-| **Application ID / Namespace** | `com.aistudio.calmtask.lvqpxn` (source namespace currently `com.example`) |
+| **Application ID / Namespace** | `in.wizhy.calmtask` |
 | **GitHub Repository** | `https://github.com/wizhy-apps/CalmTask-To-Do-App` |
 | **Active Branch** | `main` |
 | **Version / SDKs** | `1.0` • `minSdk = 24`, `compileSdk = 36`, `targetSdk = 36` |
@@ -18,13 +18,13 @@
 
 ## 2. App-Specific Rules & Branding
 - **Project Rules:** Also respect app-specific UX/task guidelines in `docs/PROJECT_RULES.md`.
-- **Package Note:** `applicationId` is still AI Studio placeholder (`com.aistudio.calmtask.lvqpxn`) — confirm final `in.wizhy.*` / `com.wizhy.*` ID before Play Store release.
+- **Package Note:** Renamed from `com.aistudio.calmtask.lvqpxn` / `com.example` → `in.wizhy.calmtask` (2026-12-20).
 - **Launcher Icon / Logo:** Follows the global WebP 12-asset rule in `PROJECT_COMMON_RULES.md`. Keep app-specific branding in `docs/DESIGN_SYSTEM.md`.
 
 ---
 
 ## 3. Repository & Package Map
-Source root: `app/src/main/java/com/example/`
+Source root: `app/src/main/java/in/wizhy/calmtask/`
 
 | Package | Responsibility |
 | :--- | :--- |
