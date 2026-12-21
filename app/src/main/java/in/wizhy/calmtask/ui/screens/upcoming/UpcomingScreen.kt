@@ -2,6 +2,7 @@ package `in`.wizhy.calmtask.ui.screens.upcoming
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,9 +23,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material3.DatePicker
@@ -47,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -54,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import `in`.wizhy.calmtask.R
@@ -63,11 +65,10 @@ import `in`.wizhy.calmtask.domain.util.DateStripItem
 import `in`.wizhy.calmtask.ui.components.CalmConfirmDialog
 import `in`.wizhy.calmtask.ui.components.CalmEmptyState
 import `in`.wizhy.calmtask.ui.components.CalmErrorState
-import `in`.wizhy.calmtask.ui.components.CalmFab
 import `in`.wizhy.calmtask.ui.components.CalmFilterChip
 import `in`.wizhy.calmtask.ui.components.CalmLoadingState
 import `in`.wizhy.calmtask.ui.components.CalmPrimaryButton
-import `in`.wizhy.calmtask.ui.components.CalmTaskItemWithActions
+import `in`.wizhy.calmtask.ui.components.CalmSwipeableTaskCard
 import `in`.wizhy.calmtask.ui.components.CalmTextButton
 import `in`.wizhy.calmtask.ui.components.CalmTopBar
 import `in`.wizhy.calmtask.ui.screens.taskeditor.TaskEditorSheet
@@ -80,9 +81,10 @@ import `in`.wizhy.calmtask.ui.theme.CalmSpacing
 import `in`.wizhy.calmtask.ui.theme.CalmTaskTheme
 
 /**
- * Phase 3 Upcoming screen supporting Tomorrow, future dates, No-date tasks, interactive date
- * selection (rolling date strip + native Material 3 DatePicker), completed future tasks visibility,
- * task counts per group, and inline create/complete/edit/delete+undo actions.
+ * Redesigned Today's Tasks / Schedule Screen (Figma Screen 3):
+ * - Tall vertical rolling date strip (Month / big bold Day / Weekday) with #5F33E1 active card
+ * - Horizontal status filter pills: All · To do · In Progress · Done
+ * - Swipeable floating white task cards with pastel category badge & tappable 3-state status pill
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,6 +99,7 @@ fun UpcomingScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val haptics = CalmTaskTheme.haptics
 
     var showEditor by remember { mutableStateOf(false) }
     var editingTask by remember { mutableStateOf<Task?>(null) }
@@ -137,7 +140,10 @@ fun UpcomingScreen(
         when (val state = uiState) {
             UpcomingUiState.Loading -> {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    CalmTopBar(title = stringResource(R.string.nav_upcoming))
+                    CalmTopBar(
+                        title = stringResource(R.string.nav_tasks),
+                        containerColor = Color.Transparent
+                    )
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -149,7 +155,10 @@ fun UpcomingScreen(
 
             is UpcomingUiState.Error -> {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    CalmTopBar(title = stringResource(R.string.nav_upcoming))
+                    CalmTopBar(
+                        title = stringResource(R.string.nav_tasks),
+                        containerColor = Color.Transparent
+                    )
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -167,6 +176,11 @@ fun UpcomingScreen(
 
             is UpcomingUiState.Ready -> {
                 val colors = CalmTaskTheme.colors
+                val headerTitle = if (state.selectedDateIso == state.todayIso) {
+                    stringResource(R.string.today_progress_title)
+                } else {
+                    stringResource(R.string.nav_tasks)
+                }
                 val subtitleText = if (state.totalActiveUpcomingCount == 0) {
                     stringResource(R.string.upcoming_subtitle_empty)
                 } else {
@@ -175,11 +189,15 @@ fun UpcomingScreen(
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     CalmTopBar(
-                        title = stringResource(R.string.nav_upcoming),
+                        title = headerTitle,
                         subtitle = subtitleText,
+                        containerColor = Color.Transparent,
                         actions = {
                             IconButton(
-                                onClick = { showCalendarPicker = true },
+                                onClick = {
+                                    haptics.press()
+                                    showCalendarPicker = true
+                                },
                                 modifier = Modifier
                                     .size(CalmDimensions.minTouchTarget)
                                     .testTag("upcoming_calendar_picker_button")
@@ -194,50 +212,48 @@ fun UpcomingScreen(
                         }
                     )
 
-                    // Interactive horizontal date strip (All + Today + Tomorrow + 12 future days)
+                    // Tall vertical Figma-style rolling date strip
                     UpcomingDateStrip(
                         dateStrip = state.dateStrip,
                         selectedDateIso = state.selectedDateIso,
                         taskCountsByDate = state.taskCountsByDate,
-                        onSelectDate = viewModel::selectDate
+                        onSelectDate = { iso ->
+                            haptics.segmentTick()
+                            viewModel.selectDate(iso)
+                        }
                     )
 
-                    // Active filter row: custom calendar date chip + Show Completed toggle
-                    val showControlsRow = state.isSelectedDateOutsideStrip || state.completedCountInScope > 0
-                    if (showControlsRow) {
+                    Spacer(modifier = Modifier.height(CalmSpacing.xs))
+
+                    // Horizontal Status Filter Pills (All · To do · In Progress · Done)
+                    TasksStatusFilterBar(
+                        selected = state.selectedStatusFilter,
+                        onSelect = { filter ->
+                            haptics.segmentTick()
+                            viewModel.selectStatusFilter(filter)
+                        }
+                    )
+
+                    if (state.isSelectedDateOutsideStrip && state.selectedDateIso != null) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = CalmSpacing.lg, vertical = CalmSpacing.xs),
-                            horizontalArrangement = Arrangement.spacedBy(CalmSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = CalmSpacing.lg, vertical = CalmSpacing.xxs)
                         ) {
-                            if (state.isSelectedDateOutsideStrip && state.selectedDateIso != null) {
-                                val formatted = CalmDateUtils.formatRelativeDate(
-                                    state.selectedDateIso,
-                                    state.todayIso
-                                )
-                                CalmFilterChip(
-                                    label = stringResource(R.string.upcoming_filter_custom_date, formatted),
-                                    selected = true,
-                                    leadingIcon = Icons.Rounded.Close,
-                                    onClick = { viewModel.selectDate(null) },
-                                    modifier = Modifier.testTag("upcoming_clear_custom_date_chip")
-                                )
-                            }
-
-                            if (state.completedCountInScope > 0) {
-                                CalmFilterChip(
-                                    label = stringResource(
-                                        R.string.upcoming_filter_show_completed,
-                                        state.completedCountInScope
-                                    ),
-                                    selected = state.showCompleted,
-                                    leadingIcon = Icons.Rounded.CheckCircle,
-                                    onClick = viewModel::toggleShowCompleted,
-                                    modifier = Modifier.testTag("upcoming_toggle_completed_chip")
-                                )
-                            }
+                            val formatted = CalmDateUtils.formatRelativeDate(
+                                state.selectedDateIso,
+                                state.todayIso
+                            )
+                            CalmFilterChip(
+                                label = stringResource(R.string.upcoming_filter_custom_date, formatted),
+                                selected = true,
+                                leadingIcon = Icons.Rounded.Close,
+                                onClick = {
+                                    haptics.tick()
+                                    viewModel.selectDate(null)
+                                },
+                                modifier = Modifier.testTag("upcoming_clear_custom_date_chip")
+                            )
                         }
                     }
 
@@ -249,7 +265,7 @@ fun UpcomingScreen(
                             start = CalmSpacing.lg,
                             end = CalmSpacing.lg,
                             top = CalmSpacing.sm,
-                            bottom = 96.dp
+                            bottom = 112.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(CalmSpacing.sm)
                     ) {
@@ -270,13 +286,15 @@ fun UpcomingScreen(
                                     stringResource(R.string.upcoming_empty_all_desc)
                                 }
 
-                                Spacer(modifier = Modifier.height(CalmSpacing.md))
+                                Spacer(modifier = Modifier.height(CalmSpacing.xs))
                                 CalmEmptyState(
                                     icon = Icons.Rounded.EventAvailable,
+                                    illustrationRes = R.drawable.img_empty_tasks,
                                     title = emptyTitle,
                                     description = emptyDesc,
                                     actionLabel = stringResource(R.string.upcoming_empty_cta),
                                     onActionClick = {
+                                        haptics.press()
                                         editingTask = null
                                         showEditor = true
                                     }
@@ -301,18 +319,14 @@ fun UpcomingScreen(
                                     items = group.tasks,
                                     key = { it.id }
                                 ) { task ->
-                                    CalmTaskItemWithActions(
+                                    CalmSwipeableTaskCard(
                                         task = task,
                                         todayIso = state.todayIso,
-                                        listName = task.listId?.let { state.listNamesById[it] },
+                                        taskList = task.listId?.let { state.listsById[it] },
                                         showDateInDueLabel = false,
+                                        onCycleStatus = { viewModel.cycleTaskStatus(task) },
                                         onToggleComplete = { checked ->
                                             viewModel.toggleTaskCompletion(task, checked)
-                                        },
-                                        onClick = { onOpenTaskDetail(task.id) },
-                                        onEdit = {
-                                            editingTask = task
-                                            showEditor = true
                                         },
                                         onRequestDelete = {
                                             if (confirmBeforeDelete) {
@@ -320,6 +334,10 @@ fun UpcomingScreen(
                                             } else {
                                                 viewModel.deleteTask(task)
                                             }
+                                        },
+                                        onClick = {
+                                            haptics.tick()
+                                            onOpenTaskDetail(task.id)
                                         }
                                     )
                                 }
@@ -327,19 +345,6 @@ fun UpcomingScreen(
                         }
                     }
                 }
-
-                CalmFab(
-                    icon = Icons.Rounded.Add,
-                    contentDescription = stringResource(R.string.cd_add_task),
-                    onClick = {
-                        editingTask = null
-                        showEditor = true
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(CalmSpacing.lg)
-                        .testTag("upcoming_add_task_fab")
-                )
 
                 if (showEditor) {
                     val resolvedDefaultListId = defaultListId?.takeIf { id ->
@@ -396,6 +401,7 @@ fun UpcomingScreen(
                             CalmPrimaryButton(
                                 text = stringResource(R.string.action_confirm),
                                 onClick = {
+                                    haptics.confirm()
                                     datePickerState.selectedDateMillis?.let { millis ->
                                         viewModel.selectDate(CalmDateUtils.utcMidnightMillisToIsoDate(millis))
                                     }
@@ -429,11 +435,65 @@ fun UpcomingScreen(
             confirmLabel = stringResource(R.string.action_delete),
             isDestructive = true,
             onConfirm = {
+                haptics.reject()
                 viewModel.deleteTask(task)
                 taskPendingDelete = null
             },
             onDismiss = { taskPendingDelete = null }
         )
+    }
+}
+
+@Composable
+private fun TasksStatusFilterBar(
+    selected: TasksPillFilter,
+    onSelect: (TasksPillFilter) -> Unit
+) {
+    val colors = CalmTaskTheme.colors
+    val options = listOf(
+        TasksPillFilter.ALL to R.string.filter_status_all,
+        TasksPillFilter.TODO to R.string.status_todo,
+        TasksPillFilter.IN_PROGRESS to R.string.status_in_progress,
+        TasksPillFilter.DONE to R.string.status_done
+    )
+
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup()
+            .testTag("upcoming_status_pill_row"),
+        contentPadding = PaddingValues(horizontal = CalmSpacing.lg, vertical = CalmSpacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(CalmSpacing.xs)
+    ) {
+        items(options, key = { it.first.name }) { (filter, labelRes) ->
+            val isSelected = selected == filter
+            Surface(
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 38.dp)
+                    .clip(RoundedCornerShape(CalmRadius.sm))
+                    .selectable(
+                        selected = isSelected,
+                        role = Role.Tab,
+                        onClick = { onSelect(filter) }
+                    )
+                    .testTag("tasks_status_pill_${filter.name.lowercase()}"),
+                shape = RoundedCornerShape(CalmRadius.sm),
+                color = if (isSelected) colors.primary else colors.primaryContainer.copy(alpha = if (colors.isDark) 0.65f else 0.9f),
+                contentColor = if (isSelected) colors.onPrimary else colors.primaryInk
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = CalmSpacing.md, vertical = CalmSpacing.xs),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -450,7 +510,7 @@ private fun UpcomingDateStrip(
             .selectableGroup()
             .testTag("upcoming_date_strip"),
         contentPadding = PaddingValues(horizontal = CalmSpacing.lg, vertical = CalmSpacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(CalmSpacing.xs)
+        horizontalArrangement = Arrangement.spacedBy(CalmSpacing.sm)
     ) {
         item(key = "strip_all") {
             DateStripAllPill(
@@ -481,10 +541,30 @@ private fun DateStripAllPill(
 ) {
     val colors = CalmTaskTheme.colors
     val allDescription = stringResource(R.string.cd_date_strip_all)
+    val shape = RoundedCornerShape(CalmRadius.md)
     Surface(
         modifier = Modifier
-            .defaultMinSize(minWidth = 56.dp, minHeight = 68.dp)
-            .clip(RoundedCornerShape(CalmRadius.md))
+            .size(width = CalmDimensions.datePillWidth, height = CalmDimensions.datePillHeight)
+            .then(
+                if (selected && !colors.isDark) {
+                    Modifier.shadow(
+                        elevation = 8.dp,
+                        shape = shape,
+                        ambientColor = colors.primary.copy(alpha = 0.3f),
+                        spotColor = colors.primary.copy(alpha = 0.4f)
+                    )
+                } else if (!colors.isDark) {
+                    Modifier.shadow(
+                        elevation = CalmElevation.subtle,
+                        shape = shape,
+                        ambientColor = colors.primary.copy(alpha = 0.08f),
+                        spotColor = colors.primary.copy(alpha = 0.1f)
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clip(shape)
             .semantics(mergeDescendants = true) {
                 contentDescription = allDescription
             }
@@ -494,19 +574,15 @@ private fun DateStripAllPill(
                 onClick = onClick
             )
             .testTag("date_strip_all"),
-        shape = RoundedCornerShape(CalmRadius.md),
+        shape = shape,
         color = if (selected) colors.primary else colors.surface,
         contentColor = if (selected) colors.onPrimary else colors.textPrimary,
-        border = if (selected) null else BorderStroke(CalmBorder.thin, colors.border),
-        shadowElevation = if (selected && !colors.isDark) CalmElevation.subtle else CalmElevation.none
+        border = if (selected) null else BorderStroke(CalmBorder.thin, colors.border.copy(alpha = if (colors.isDark) 1f else 0.6f))
     ) {
-        Box(
-            modifier = Modifier.padding(horizontal = CalmSpacing.md, vertical = CalmSpacing.sm),
-            contentAlignment = Alignment.Center
-        ) {
+        Box(contentAlignment = Alignment.Center) {
             Text(
                 text = stringResource(R.string.upcoming_filter_all),
-                style = MaterialTheme.typography.labelLarge
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
             )
         }
     }
@@ -530,11 +606,31 @@ private fun DateStripDayPill(
     } else {
         stringResource(R.string.cd_date_strip_day, item.dayOfWeekShort, item.dayOfMonth)
     }
+    val shape = RoundedCornerShape(CalmRadius.md)
 
     Surface(
         modifier = Modifier
-            .defaultMinSize(minWidth = CalmDimensions.minTouchTarget + 8.dp, minHeight = 68.dp)
-            .clip(RoundedCornerShape(CalmRadius.md))
+            .size(width = CalmDimensions.datePillWidth, height = CalmDimensions.datePillHeight)
+            .then(
+                if (selected && !colors.isDark) {
+                    Modifier.shadow(
+                        elevation = 8.dp,
+                        shape = shape,
+                        ambientColor = colors.primary.copy(alpha = 0.3f),
+                        spotColor = colors.primary.copy(alpha = 0.4f)
+                    )
+                } else if (!colors.isDark) {
+                    Modifier.shadow(
+                        elevation = CalmElevation.subtle,
+                        shape = shape,
+                        ambientColor = colors.primary.copy(alpha = 0.08f),
+                        spotColor = colors.primary.copy(alpha = 0.1f)
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clip(shape)
             .semantics(mergeDescendants = true) {
                 contentDescription = dayDescription
             }
@@ -544,7 +640,7 @@ private fun DateStripDayPill(
                 onClick = onClick
             )
             .testTag("date_strip_$tagSuffix"),
-        shape = RoundedCornerShape(CalmRadius.md),
+        shape = shape,
         color = if (selected) colors.primary else colors.surface,
         contentColor = if (selected) colors.onPrimary else colors.textPrimary,
         border = if (selected) {
@@ -552,40 +648,48 @@ private fun DateStripDayPill(
         } else {
             BorderStroke(
                 CalmBorder.thin,
-                if (item.isToday) colors.primary.copy(alpha = 0.6f) else colors.border
+                if (item.isToday) colors.primary.copy(alpha = 0.65f) else colors.border.copy(alpha = if (colors.isDark) 1f else 0.6f)
             )
-        },
-        shadowElevation = if (selected && !colors.isDark) CalmElevation.subtle else CalmElevation.none
+        }
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = CalmSpacing.sm, vertical = CalmSpacing.xs),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = item.dayOfWeekShort,
+                text = item.monthShort.ifBlank { item.dayOfWeekShort },
                 style = MaterialTheme.typography.labelMedium,
-                color = if (selected) colors.onPrimary.copy(alpha = 0.88f) else colors.textSecondary
+                color = if (selected) colors.onPrimary.copy(alpha = 0.85f) else colors.textSecondary,
+                maxLines = 1
             )
-            Spacer(modifier = Modifier.height(CalmSpacing.xxs))
             Text(
                 text = item.dayOfMonth,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (selected) colors.onPrimary else colors.textPrimary
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = if (selected) colors.onPrimary else colors.textPrimary,
+                maxLines = 1
             )
-            Spacer(modifier = Modifier.height(CalmSpacing.xxs))
-            Box(
-                modifier = Modifier
-                    .size(5.dp)
-                    .clip(CircleShape)
-                    .background(
-                        when {
-                            !hasActiveTasks -> androidx.compose.ui.graphics.Color.Transparent
-                            selected -> colors.onPrimary
-                            else -> colors.primary
-                        }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = item.dayOfWeekShort,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) colors.onPrimary.copy(alpha = 0.85f) else colors.textSecondary,
+                    maxLines = 1
+                )
+                if (hasActiveTasks) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(if (selected) colors.onPrimary else colors.primary)
                     )
-            )
+                }
+            }
         }
     }
 }
@@ -607,7 +711,7 @@ private fun UpcomingGroupHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = colors.textPrimary,
             modifier = Modifier
                 .weight(1f)
@@ -615,12 +719,12 @@ private fun UpcomingGroupHeader(
         )
         Surface(
             shape = RoundedCornerShape(CalmRadius.pill),
-            color = colors.surfaceSubtle
+            color = colors.primaryContainer
         ) {
             Text(
                 text = stringResource(R.string.upcoming_group_count, count),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textSecondary,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.primaryInk,
                 modifier = Modifier
                     .padding(horizontal = CalmSpacing.xs, vertical = CalmSpacing.xxs)
                     .testTag("upcoming_group_count_$groupId")

@@ -181,6 +181,26 @@ class ListDetailViewModel(
         }
     }
 
+    fun cycleTaskStatus(task: Task) {
+        viewModelScope.launch {
+            runCatching {
+                val next = task.status.nextStatus()
+                taskRepository.setTaskStatus(
+                    taskId = task.id,
+                    status = next,
+                    timestamp = clockMillisProvider()
+                )
+                if (next.isDone) {
+                    _effects.send(ListDetailUiEffect.TaskCompleted)
+                } else if (task.status.isDone) {
+                    _effects.send(ListDetailUiEffect.TaskReopened)
+                }
+            }.onFailure {
+                _effects.send(ListDetailUiEffect.ActionError)
+            }
+        }
+    }
+
     fun moveTaskToList(task: Task, targetList: TaskList?) {
         viewModelScope.launch {
             runCatching {
@@ -221,7 +241,16 @@ class ListDetailViewModel(
         }
     }
 
-    fun updateCurrentList(existing: TaskList, name: String, iconKey: String, accentKey: String) {
+    fun updateCurrentList(
+        existing: TaskList,
+        name: String,
+        iconKey: String,
+        accentKey: String,
+        description: String = existing.description,
+        startDate: String? = existing.startDate,
+        endDate: String? = existing.endDate,
+        logoPath: String? = existing.logoPath
+    ) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -231,6 +260,10 @@ class ListDetailViewModel(
                         name = trimmed,
                         iconKey = iconKey,
                         accentKey = accentKey,
+                        description = description.trim(),
+                        startDate = startDate,
+                        endDate = endDate,
+                        logoPath = logoPath,
                         updatedAt = clockMillisProvider()
                     )
                 )

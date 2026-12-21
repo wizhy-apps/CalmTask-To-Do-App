@@ -54,12 +54,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import `in`.wizhy.calmtask.R
 import `in`.wizhy.calmtask.domain.model.TaskList
+import `in`.wizhy.calmtask.ui.components.CalmCategoryBadge
 import `in`.wizhy.calmtask.ui.components.CalmConfirmDialog
 import `in`.wizhy.calmtask.ui.components.CalmEmptyState
 import `in`.wizhy.calmtask.ui.components.CalmErrorState
 import `in`.wizhy.calmtask.ui.components.CalmFab
 import `in`.wizhy.calmtask.ui.components.CalmInteractiveCard
 import `in`.wizhy.calmtask.ui.components.CalmLoadingState
+import `in`.wizhy.calmtask.ui.components.CalmProgressRing
 import `in`.wizhy.calmtask.ui.components.CalmTopBar
 import `in`.wizhy.calmtask.ui.navigation.CalmTaskRoutes
 import `in`.wizhy.calmtask.ui.theme.CalmDimensions
@@ -80,7 +82,8 @@ fun ListsScreen(
     viewModel: ListsViewModel,
     onOpenList: (String) -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateBack: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -142,8 +145,10 @@ fun ListsScreen(
             }
 
             CalmTopBar(
-                title = stringResource(R.string.nav_lists),
-                subtitle = subtitle
+                title = stringResource(R.string.home_section_task_groups),
+                subtitle = subtitle,
+                onNavigateBack = onNavigateBack,
+                containerColor = Color.Transparent
             )
 
             when (val state = uiState) {
@@ -172,6 +177,7 @@ fun ListsScreen(
                     if (state.isEmpty) {
                         CalmEmptyState(
                             icon = Icons.Rounded.FolderOpen,
+                            illustrationRes = R.drawable.img_empty_lists,
                             title = stringResource(R.string.lists_empty_title),
                             description = stringResource(R.string.lists_empty_desc),
                             actionLabel = stringResource(R.string.lists_empty_cta),
@@ -241,14 +247,22 @@ fun ListsScreen(
                     viewModel.createList(
                         name = result.name,
                         iconKey = result.iconKey,
-                        accentKey = result.accentKey
+                        accentKey = result.accentKey,
+                        description = result.description,
+                        startDate = result.startDate,
+                        endDate = result.endDate,
+                        logoPath = result.logoPath
                     )
                 } else {
                     viewModel.updateList(
                         existing = currentEditing,
                         name = result.name,
                         iconKey = result.iconKey,
-                        accentKey = result.accentKey
+                        accentKey = result.accentKey,
+                        description = result.description,
+                        startDate = result.startDate,
+                        endDate = result.endDate,
+                        logoPath = result.logoPath
                     )
                 }
                 isEditorOpen = false
@@ -297,16 +311,26 @@ private fun CalmListSummaryCard(
     val colors = CalmTaskTheme.colors
     var menuExpanded by remember { mutableStateOf(false) }
 
-    val accentContainer = CalmListStyle.resolveAccentContainer(summary.list.accentKey)
-    val icon = CalmListStyle.resolveIcon(summary.list.iconKey)
+    val ringColor = CalmListStyle.resolveIconTint(summary.list.accentKey)
+    val trackColor = CalmListStyle.resolveAccentContainer(summary.list.accentKey)
 
     ListOverviewCardShell(
-        icon = icon,
-        accentContainer = accentContainer,
         title = summary.list.name,
         totalTasks = summary.totalTasks,
         completedTasks = summary.completedTasks,
         progress = summary.progress,
+        ringColor = ringColor,
+        trackColor = trackColor,
+        badgeContent = {
+            CalmCategoryBadge(
+                iconKey = summary.list.iconKey,
+                accentKey = summary.list.accentKey,
+                logoPath = summary.list.logoPath,
+                size = 46.dp,
+                iconSize = 24.dp,
+                cornerRadius = CalmRadius.sm
+            )
+        },
         onClick = onClick,
         modifier = Modifier.testTag("list_card_${summary.list.id}"),
         trailingAction = {
@@ -389,12 +413,28 @@ private fun UnassignedSummaryCard(
 ) {
     val colors = CalmTaskTheme.colors
     ListOverviewCardShell(
-        icon = Icons.Rounded.Inbox,
-        accentContainer = colors.surfaceSubtle,
         title = stringResource(R.string.list_unassigned_name),
         totalTasks = totalTasks,
         completedTasks = completedTasks,
         progress = progress,
+        ringColor = colors.primary,
+        trackColor = colors.surfaceSubtle,
+        badgeContent = {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(CalmRadius.sm))
+                    .background(colors.surfaceSubtle),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Inbox,
+                    contentDescription = null,
+                    tint = colors.textPrimary,
+                    modifier = Modifier.size(CalmIconSize.md)
+                )
+            }
+        },
         onClick = onClick,
         modifier = Modifier.testTag("list_card_unassigned")
     )
@@ -402,24 +442,18 @@ private fun UnassignedSummaryCard(
 
 @Composable
 private fun ListOverviewCardShell(
-    icon: ImageVector,
-    accentContainer: Color,
     title: String,
     totalTasks: Int,
     completedTasks: Int,
     progress: Float,
+    ringColor: Color,
+    trackColor: Color,
+    badgeContent: @Composable () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     trailingAction: @Composable (() -> Unit)? = null
 ) {
     val colors = CalmTaskTheme.colors
-    val reducedMotion = CalmTaskTheme.isReducedMotion
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = if (reducedMotion) snap() else tween(CalmMotion.GentleMs),
-        label = "listProgress"
-    )
-    val percentage = (progress * 100).toInt()
 
     CalmInteractiveCard(
         onClick = onClick,
@@ -432,98 +466,52 @@ private fun ListOverviewCardShell(
             bottom = CalmSpacing.md
         )
     ) {
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(CalmSpacing.sm)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            badgeContent()
+
+            Spacer(modifier = Modifier.width(CalmSpacing.md))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(CalmSpacing.xxs)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(CalmRadius.md))
-                        .background(accentContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = colors.textPrimary,
-                        modifier = Modifier.size(CalmIconSize.md)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(CalmSpacing.md))
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(CalmSpacing.xxs)
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (totalTasks == 0) {
-                            stringResource(R.string.list_task_count_empty)
-                        } else {
-                            stringResource(R.string.list_task_count_summary, completedTasks, totalTasks)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                if (totalTasks > 0) {
-                    Surface(
-                        shape = RoundedCornerShape(CalmRadius.pill),
-                        color = if (completedTasks == totalTasks) {
-                            colors.success.copy(alpha = if (colors.isDark) 0.25f else 0.65f)
-                        } else {
-                            colors.surfaceSubtle
-                        }
-                    ) {
-                        Text(
-                            text = "$percentage%",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (completedTasks == totalTasks) {
-                                if (colors.isDark) colors.success else colors.successForeground
-                            } else {
-                                colors.textPrimary
-                            },
-                            modifier = Modifier.padding(
-                                horizontal = CalmSpacing.sm,
-                                vertical = CalmSpacing.xxs
-                            )
-                        )
-                    }
-                }
-
-                if (trailingAction != null) {
-                    Spacer(modifier = Modifier.width(CalmSpacing.xxs))
-                    trailingAction()
-                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (totalTasks == 0) {
+                        stringResource(R.string.list_task_count_empty)
+                    } else {
+                        stringResource(R.string.list_task_count_summary, completedTasks, totalTasks)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             if (totalTasks > 0) {
-                LinearProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(end = if (trailingAction != null) CalmSpacing.sm else 0.dp)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(CalmRadius.pill)),
-                    color = if (completedTasks == totalTasks) colors.success else colors.primary,
-                    trackColor = colors.surfaceSubtle,
-                    strokeCap = StrokeCap.Round
+                CalmProgressRing(
+                    progress = progress,
+                    size = 48.dp,
+                    strokeWidth = 4.5.dp,
+                    progressColor = ringColor,
+                    trackColor = trackColor,
+                    labelColor = colors.textPrimary
                 )
+            }
+
+            if (trailingAction != null) {
+                Spacer(modifier = Modifier.width(CalmSpacing.xxs))
+                trailingAction()
             }
         }
     }

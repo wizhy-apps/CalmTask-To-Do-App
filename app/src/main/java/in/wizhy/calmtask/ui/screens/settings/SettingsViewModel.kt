@@ -35,6 +35,8 @@ sealed interface SettingsUiEffect {
     data class DefaultListUpdated(val listName: String?) : SettingsUiEffect
     data class StartOfWeekUpdated(val startOfWeek: StartOfWeek) : SettingsUiEffect
     data class ConfirmBeforeDeleteUpdated(val enabled: Boolean) : SettingsUiEffect
+    data object ProfileUpdated : SettingsUiEffect
+    data class HapticsUpdated(val enabled: Boolean) : SettingsUiEffect
 }
 
 /**
@@ -99,6 +101,27 @@ class SettingsViewModel(
         viewModelScope.launch {
             settingsRepository.setConfirmBeforeDelete(enabled)
             _effects.tryEmit(SettingsUiEffect.ConfirmBeforeDeleteUpdated(enabled))
+        }
+    }
+
+    fun setDisplayName(name: String) {
+        viewModelScope.launch {
+            settingsRepository.setDisplayName(name)
+            _effects.tryEmit(SettingsUiEffect.ProfileUpdated)
+        }
+    }
+
+    fun setAvatarKey(avatarKey: String) {
+        viewModelScope.launch {
+            settingsRepository.setAvatarKey(avatarKey)
+            _effects.tryEmit(SettingsUiEffect.ProfileUpdated)
+        }
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setHapticsEnabled(enabled)
+            _effects.tryEmit(SettingsUiEffect.HapticsUpdated(enabled))
         }
     }
 

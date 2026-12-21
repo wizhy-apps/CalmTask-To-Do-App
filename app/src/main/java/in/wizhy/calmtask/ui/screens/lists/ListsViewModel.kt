@@ -112,15 +112,27 @@ class ListsViewModel(
         }
     }
 
-    fun createList(name: String, iconKey: String, accentKey: String) {
+    fun createList(
+        name: String,
+        iconKey: String,
+        accentKey: String,
+        description: String = "",
+        startDate: String? = null,
+        endDate: String? = null,
+        logoPath: String? = null
+    ) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
             runCatching {
-                taskListRepository.createList(
+                taskListRepository.createListWithDetails(
                     name = trimmed,
                     iconKey = iconKey,
                     accentKey = accentKey,
+                    description = description,
+                    startDate = startDate,
+                    endDate = endDate,
+                    logoPath = logoPath,
                     now = clockMillisProvider()
                 )
                 _effects.send(ListsUiEffect.ListCreated)
@@ -130,7 +142,16 @@ class ListsViewModel(
         }
     }
 
-    fun updateList(existing: TaskList, name: String, iconKey: String, accentKey: String) {
+    fun updateList(
+        existing: TaskList,
+        name: String,
+        iconKey: String,
+        accentKey: String,
+        description: String = existing.description,
+        startDate: String? = existing.startDate,
+        endDate: String? = existing.endDate,
+        logoPath: String? = existing.logoPath
+    ) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -140,6 +161,10 @@ class ListsViewModel(
                         name = trimmed,
                         iconKey = iconKey,
                         accentKey = accentKey,
+                        description = description.trim(),
+                        startDate = startDate,
+                        endDate = endDate,
+                        logoPath = logoPath,
                         updatedAt = clockMillisProvider()
                     )
                 )

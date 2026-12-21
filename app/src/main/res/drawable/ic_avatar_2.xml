@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Lavender pastel circle backdrop -->
+    <path android:fillColor="#E7E0FF" android:pathData="M48,0 A48,48 0 1,1 47.9,0 Z" />
+    <!-- Crewneck violet sweater -->
+    <path android:fillColor="#5F33E1" android:pathData="M14,96 C16,74 30,66 48,66 C66,66 80,74 82,96 Z" />
+    <path android:fillColor="#4A24BC" android:pathData="M38,67 C42,74 54,74 58,67 L58,72 C53,79 43,79 38,72 Z" />
+    <!-- Neck -->
+    <path android:fillColor="#E7B38B" android:pathData="M41,56 L55,56 L55,70 L41,70 Z" />
+    <!-- Face -->
+    <path android:fillColor="#F1C39E" android:pathData="M31,43 C31,29 38,23 48,23 C58,23 65,29 65,43 C65,56 58,63 48,63 C38,63 31,56 31,43 Z" />
+    <!-- Stylish wavy hair -->
+    <path android:fillColor="#2D233A" android:pathData="M28,40 C26,26 35,17 48,17 C61,17 70,25 68,40 C63,31 58,27 49,28 C40,27 33,31 28,40 Z" />
+    <!-- Glasses -->
+    <path android:strokeColor="#3A2F58" android:strokeWidth="2.2" android:fillColor="#FFFFFF" android:fillAlpha="0.25" android:pathData="M33,40 C33,37 36,36 40,36 C44,36 46,37 46,41 C46,44 43,46 39.5,46 C35.5,46 33,44 33,40 Z" />
+    <path android:strokeColor="#3A2F58" android:strokeWidth="2.2" android:fillColor="#FFFFFF" android:fillAlpha="0.25" android:pathData="M50,41 C50,37 52,36 56,36 C60,36 63,37 63,40 C63,44 60.5,46 56.5,46 C53,46 50,44 50,41 Z" />
+    <path android:strokeColor="#3A2F58" android:strokeWidth="2.2" android:pathData="M46,41 L50,41" />
+    <!-- Eyes & smile -->
+    <path android:fillColor="#2D233A" android:pathData="M39.5,41.5 A2,2 0 1,1 39.4,41.5 Z" />
+    <path android:fillColor="#2D233A" android:pathData="M56.5,41.5 A2,2 0 1,1 56.4,41.5 Z" />
+    <path android:strokeColor="#7F4635" android:strokeWidth="2.2" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M42.5,52 C45,55 51,55 53.5,52" />
+</vector>

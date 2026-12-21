@@ -23,8 +23,15 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import `in`.wizhy.calmtask.domain.model.Task
+import `in`.wizhy.calmtask.domain.model.TaskList
+import `in`.wizhy.calmtask.domain.util.CalmDateUtils
+import `in`.wizhy.calmtask.ui.screens.lists.ListEditorSheet
+import `in`.wizhy.calmtask.ui.screens.taskeditor.TaskEditorSheet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +52,8 @@ import `in`.wizhy.calmtask.data.repository.TaskListRepository
 import `in`.wizhy.calmtask.data.repository.TaskRepository
 import `in`.wizhy.calmtask.domain.model.ThemeMode
 import `in`.wizhy.calmtask.domain.model.UserPreferences
-import `in`.wizhy.calmtask.ui.components.CalmBottomNavBar
+import `in`.wizhy.calmtask.ui.components.CalmAuroraBackground
+import `in`.wizhy.calmtask.ui.components.CalmFloatingBottomBar
 import `in`.wizhy.calmtask.ui.components.CalmNavigationRail
 import `in`.wizhy.calmtask.ui.components.CalmSnackbarHost
 import `in`.wizhy.calmtask.ui.components.CalmTopDestination
@@ -55,6 +63,7 @@ import `in`.wizhy.calmtask.ui.screens.lists.ListDetailScreen
 import `in`.wizhy.calmtask.ui.screens.lists.ListDetailViewModel
 import `in`.wizhy.calmtask.ui.screens.lists.ListsScreen
 import `in`.wizhy.calmtask.ui.screens.lists.ListsViewModel
+import `in`.wizhy.calmtask.ui.screens.onboarding.OnboardingScreen
 import `in`.wizhy.calmtask.ui.screens.settings.SettingsScreen
 import `in`.wizhy.calmtask.ui.screens.settings.SettingsViewModel
 import `in`.wizhy.calmtask.ui.screens.taskdetail.TaskDetailScreen
@@ -98,6 +107,10 @@ fun CalmTaskApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showTopLevelNav = currentRoute == null || currentRoute in CalmTaskRoutes.topLevelRoutes
+    var showQuickAddTask by remember { mutableStateOf(false) }
+    var showQuickAddGroup by remember { mutableStateOf(false) }
+    val allLists by taskListRepository.observeAllLists()
+        .collectAsStateWithLifecycle(initialValue = emptyList<TaskList>())
 
     val navigateToTopDestination: (CalmTopDestination) -> Unit = { destination ->
         val activeSnackbar = snackbarHostState.currentSnackbarData
@@ -173,41 +186,42 @@ fun CalmTaskApp(
         ) + fadeOut(animationSpec = tween(CalmMotion.StandardMs))
     }
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.background)
-    ) {
-        val useNavigationRail = maxWidth >= CalmDimensions.compactBreakpoint
+    CalmAuroraBackground(modifier = modifier) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            val useNavigationRail = maxWidth >= CalmDimensions.compactBreakpoint
 
-        Row(modifier = Modifier.fillMaxSize()) {
-            if (useNavigationRail && showTopLevelNav) {
-                CalmNavigationRail(
-                    currentRoute = currentRoute,
-                    onSelectDestination = navigateToTopDestination
-                )
-                VerticalDivider(
-                    modifier = Modifier.fillMaxHeight(),
-                    thickness = CalmBorder.thin,
-                    color = colors.divider
-                )
-            }
-
-            Scaffold(
-                modifier = Modifier.weight(1f),
-                containerColor = colors.background,
-                contentColor = colors.textPrimary,
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                snackbarHost = { CalmSnackbarHost(hostState = snackbarHostState) },
-                bottomBar = {
-                    if (!useNavigationRail && showTopLevelNav) {
-                        CalmBottomNavBar(
-                            currentRoute = currentRoute,
-                            onSelectDestination = navigateToTopDestination
-                        )
-                    }
+            Row(modifier = Modifier.fillMaxSize()) {
+                if (useNavigationRail && showTopLevelNav) {
+                    CalmNavigationRail(
+                        currentRoute = currentRoute,
+                        onSelectDestination = navigateToTopDestination
+                    )
+                    VerticalDivider(
+                        modifier = Modifier.fillMaxHeight(),
+                        thickness = CalmBorder.thin,
+                        color = colors.divider
+                    )
                 }
-            ) { innerPadding ->
+
+                Scaffold(
+                    modifier = Modifier.weight(1f),
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    contentColor = colors.textPrimary,
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                    snackbarHost = { CalmSnackbarHost(hostState = snackbarHostState) },
+                    bottomBar = {
+                        if (!useNavigationRail && showTopLevelNav) {
+                            CalmFloatingBottomBar(
+                                currentRoute = currentRoute,
+                                onSelectDestination = navigateToTopDestination,
+                                onAddTaskClick = { showQuickAddTask = true },
+                                onAddGroupClick = { showQuickAddGroup = true }
+                            )
+                        }
+                    }
+                ) { innerPadding ->
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -222,9 +236,13 @@ fun CalmTaskApp(
                         Modifier.fillMaxSize()
                     }
 
+                    val startDestination = remember {
+                        if (userPreferences.hasSeenOnboarding) CalmTaskRoutes.TODAY else CalmTaskRoutes.ONBOARDING
+                    }
+
                     NavHost(
                         navController = navController,
-                        startDestination = CalmTaskRoutes.TODAY,
+                        startDestination = startDestination,
                         modifier = contentModifier,
                         enterTransition = {
                             if (reducedMotion) EnterTransition.None else fadeIn(tween(CalmMotion.FastMs))
@@ -233,6 +251,19 @@ fun CalmTaskApp(
                             if (reducedMotion) ExitTransition.None else fadeOut(tween(CalmMotion.FastMs))
                         }
                     ) {
+                        composable(CalmTaskRoutes.ONBOARDING) {
+                            OnboardingScreen(
+                                onGetStarted = {
+                                    coroutineScope.launch {
+                                        settingsRepository.setHasSeenOnboarding(true)
+                                    }
+                                    navController.navigate(CalmTaskRoutes.TODAY) {
+                                        popUpTo(CalmTaskRoutes.ONBOARDING) { inclusive = true }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            )
+                        }
                         composable(CalmTaskRoutes.TODAY) {
                             val todayViewModel: TodayViewModel = viewModel(
                                 factory = TodayViewModel.factory(
@@ -245,8 +276,26 @@ fun CalmTaskApp(
                                 onOpenTaskDetail = openTaskDetail,
                                 onShowMessage = showMessage,
                                 onShowUndoMessage = showUndoMessage,
+                                displayName = userPreferences.displayName,
+                                avatarKey = userPreferences.avatarKey,
                                 defaultListId = userPreferences.defaultListId,
-                                confirmBeforeDelete = userPreferences.confirmBeforeDelete
+                                confirmBeforeDelete = userPreferences.confirmBeforeDelete,
+                                onViewTodayTasks = {
+                                    navigateToTopDestination(CalmTopDestination.UPCOMING)
+                                },
+                                onOpenGroups = {
+                                    navController.navigate(CalmTaskRoutes.LISTS) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onOpenListDetail = { listId ->
+                                    navController.navigate(CalmTaskRoutes.listDetailRoute(listId)) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onOpenProfile = {
+                                    navigateToTopDestination(CalmTopDestination.SETTINGS)
+                                }
                             )
                         }
                         composable(CalmTaskRoutes.UPCOMING) {
@@ -277,7 +326,8 @@ fun CalmTaskApp(
                                 onOpenList = { listId ->
                                     navController.navigate(CalmTaskRoutes.listDetailRoute(listId))
                                 },
-                                onShowMessage = showMessage
+                                onShowMessage = showMessage,
+                                onNavigateBack = { navController.popBackStack() }
                             )
                         }
                         composable(
@@ -378,12 +428,82 @@ fun CalmTaskApp(
                                 viewModel = settingsViewModel,
                                 activeThemeMode = themeMode,
                                 onSelectThemeMode = onSelectThemeMode,
-                                onShowMessage = showMessage
+                                onShowMessage = showMessage,
+                                onReplayOnboarding = {
+                                    navController.navigate(CalmTaskRoutes.ONBOARDING) {
+                                        launchSingleTop = true
+                                    }
+                                }
                             )
+                        }
                         }
                     }
                 }
             }
         }
+    }
+
+    if (showQuickAddTask) {
+        val todayIso = remember { CalmDateUtils.todayIso() }
+        val resolvedDefaultListId = userPreferences.defaultListId?.takeIf { id ->
+            allLists.any { it.id == id }
+        }
+        TaskEditorSheet(
+            editingTask = null,
+            availableLists = allLists,
+            defaultDueDateIso = todayIso,
+            todayIso = todayIso,
+            defaultListId = resolvedDefaultListId,
+            onSave = { result ->
+                coroutineScope.launch {
+                    runCatching {
+                        val now = System.currentTimeMillis()
+                        taskRepository.upsertTask(
+                            Task(
+                                title = result.title,
+                                description = result.description,
+                                dueDate = result.dueDate,
+                                dueTime = result.dueTime,
+                                priority = result.priority,
+                                listId = result.listId,
+                                createdAt = now,
+                                updatedAt = now
+                            )
+                        )
+                        showMessage(context.getString(R.string.feedback_task_created))
+                    }.onFailure {
+                        showMessage(context.getString(R.string.feedback_task_error))
+                    }
+                }
+                showQuickAddTask = false
+            },
+            onDismiss = { showQuickAddTask = false }
+        )
+    }
+
+    if (showQuickAddGroup) {
+        ListEditorSheet(
+            editingList = null,
+            onSave = { result ->
+                coroutineScope.launch {
+                    runCatching {
+                        taskListRepository.createListWithDetails(
+                            name = result.name,
+                            iconKey = result.iconKey,
+                            accentKey = result.accentKey,
+                            description = result.description,
+                            startDate = result.startDate,
+                            endDate = result.endDate,
+                            logoPath = result.logoPath
+                        )
+                        showMessage(context.getString(R.string.feedback_list_created))
+                    }.onFailure {
+                        showMessage(context.getString(R.string.feedback_task_error))
+                    }
+                }
+                showQuickAddGroup = false
+            },
+            onDismiss = { showQuickAddGroup = false }
+        )
     }
 }

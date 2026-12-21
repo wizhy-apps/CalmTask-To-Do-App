@@ -4,6 +4,34 @@ All notable changes to CalmTask are recorded chronologically by development phas
 
 ---
 
+## [UI/UX Redesign v2] — Figma-Inspired Pastel Aurora, 3-State Status, Haptics & WebP Assets
+
+### Added & Redesigned
+- **Visual Design System & Ambient Aurora (`ui/theme/`, `CalmAuroraBackground.kt`):**
+  - Vibrant royal-violet `#5F33E1` (Light) / `#A58BFF` (Dark) brand accent with soft pastel aurora radial washes (mint, yellow, sky, lavender).
+  - All 37 Light & Dark semantic color pairs (including new `To-do`, `In Progress`, and `Done` status pill pairs) verified ≥ 4.5:1 WCAG AA contrast.
+  - Upgraded `CalmListStyle` from 8 → **16 two-tone pastel category icons** and 6 → **8 pastel accent pairs** (preserving legacy `"blush"` / `"folder"` keys).
+- **Haptics Core (`ui/haptics/CalmHaptics.kt`):**
+  - Centralized `CalmHaptics` wired via `LocalCalmHaptics` into `CalmTaskTheme` (`tick`, `segmentTick`, `press`, `softToggle`, `confirm`, `reject`, `heavyTick`, `swipeThreshold`, `celebrateAllDone`).
+  - Added user-toggleable **Haptic feedback** switch in Settings (persisted in DataStore).
+- **WebP Assets & Concept 4 Launcher Icons (`res/drawable-nodpi/`, `res/mipmap-*/`):**
+  - Generated and optimized **18 WebP assets (83.3 KB total)**: 12-asset **Concept 4 (Soft Aurora Ribbon Check)** launcher icon set (+ adaptive/monochrome XMLs), `img_brand_logo.webp`, `img_onboarding_hero.webp` (`720×720`), and 4 alpha-knockout 3D clay empty-state illustrations (`today`, `tasks`, `lists`, `completed`).
+  - Added crisp pastel vector drawables for `img_empty_search.xml` and 4 selectable user avatars (`ic_avatar_1.xml`–`ic_avatar_4.xml`).
+- **3-State Workflow & Room `v1 → v2` Migration (`TaskStatus.kt`, `CalmTaskDatabase.kt`):**
+  - Added `TaskStatus` (`TODO`, `IN_PROGRESS`, `DONE`) synced cleanly with `completed`, plus additive zero-data-loss `MIGRATION_1_2` adding `tasks.status` and optional project metadata (`description`, `startDate`, `endDate`, `logoPath`).
+  - Extended DataStore `UserPreferences` with `hasSeenOnboarding`, `displayName`, `avatarKey`, and `hapticsEnabled`.
+  - Added offline `ProjectLogoStorage` (center-crops gallery logo picks silently to `256×256` WebP inside app-private storage, zero storage permissions).
+- **Curved Floating Bottom Bar & Redesigned Screens:**
+  - `CalmFloatingBottomBar`: `Home · Tasks · + · Completed · Profile` with elevated `60.dp` royal-violet `+` circle sitting inside a smooth cubic-Bezier **semi-circle cutout** + long-press speed-dial (`New Task` / `New Group`).
+  - **OnboardingScreen:** First-launch hero welcome screen with floating 3D illustration & `"Let's Start →"` CTA (replayable from Settings).
+  - **Home Dashboard (`TodayScreen`):** Avatar + greeting + **local Daily Digest Bell sheet** (zero notification permissions), `#5F33E1` Hero Circular Progress Ring (`"View Task"`), `In Progress` pastel horizontal carousel, and `Task Groups` circular progress ring cards (`"See all"`).
+  - **Tasks / Schedule (`UpcomingScreen`):** Tall `60×84.dp` rolling date cards (Month / Day / Weekday), `All · To-do · In Progress · Done` pill tabs, and **`CalmSwipeableTaskCard`** with tappable status pills & swipe-to-complete/delete.
+  - **Task Groups (`ListsScreen`), `ListDetailScreen` & `CompletedScreen`:** Circular progress rings, custom WebP logo support, `In Progress` filter chip, and illustrated empty states.
+  - **Card-Based `ListEditorSheet` & `"Change Logo"` Picker:** Floating white card-per-field layout (Name, Description, Start/End Date, `"Change Logo"` sheet with 16 pastel icons / 8 swatches + permissionless Gallery upload).
+  - **`TaskDetailScreen` & `SettingsScreen` (Profile):** 3-state status switcher on Task Detail; editable local display name, 4-avatar picker, Haptics toggle, Replay Welcome Tour, and Concept 4 brand mark on Profile/Settings.
+
+---
+
 ## [Phase 11] — Final Production Readiness Audit
 
 ### Audited & Cleaned Up

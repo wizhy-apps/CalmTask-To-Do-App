@@ -17,6 +17,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import `in`.wizhy.calmtask.domain.model.ThemeMode
+import `in`.wizhy.calmtask.ui.haptics.CalmHaptics
+import `in`.wizhy.calmtask.ui.haptics.LocalCalmHaptics
+import `in`.wizhy.calmtask.ui.haptics.rememberCalmHaptics
 
 private val CalmLightMaterialColorScheme = lightColorScheme(
     primary = LightCalmTaskColors.primary,
@@ -95,11 +98,13 @@ fun resolveDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
 @Composable
 fun CalmTaskTheme(
     themeMode: ThemeMode = ThemeMode.LIGHT,
+    hapticsEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val isDark = resolveDarkTheme(themeMode)
     val calmColors = if (isDark) DarkCalmTaskColors else LightCalmTaskColors
     val materialScheme = if (isDark) CalmDarkMaterialColorScheme else CalmLightMaterialColorScheme
+    val haptics = rememberCalmHaptics(enabled = hapticsEnabled)
 
     val context = LocalContext.current
     val view = LocalView.current
@@ -126,7 +131,8 @@ fun CalmTaskTheme(
 
     CompositionLocalProvider(
         LocalCalmTaskColors provides calmColors,
-        LocalCalmReducedMotion provides isReducedMotion
+        LocalCalmReducedMotion provides isReducedMotion,
+        LocalCalmHaptics provides haptics
     ) {
         MaterialTheme(
             colorScheme = materialScheme,
@@ -150,6 +156,11 @@ object CalmTaskTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalCalmReducedMotion.current
+
+    val haptics: CalmHaptics
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalCalmHaptics.current
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

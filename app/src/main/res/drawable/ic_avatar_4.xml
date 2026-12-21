@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Sky pastel circle backdrop -->
+    <path android:fillColor="#DDEEFF" android:pathData="M48,0 A48,48 0 1,1 47.9,0 Z" />
+    <!-- Cute ears -->
+    <path android:fillColor="#A58BFF" android:pathData="M24,42 L29,16 L44,32 Z" />
+    <path android:fillColor="#FFE4F2" android:pathData="M29,37 L31,23 L40,32 Z" />
+    <path android:fillColor="#A58BFF" android:pathData="M72,42 L67,16 L52,32 Z" />
+    <path android:fillColor="#FFE4F2" android:pathData="M67,37 L65,23 L56,32 Z" />
+    <!-- Mint scarf -->
+    <path android:fillColor="#27B989" android:pathData="M24,70 C30,63 66,63 72,70 L76,96 L20,96 Z" />
+    <path android:fillColor="#63DFB7" android:pathData="M28,68 C36,64 60,64 68,68 C68,75 62,78 48,78 C34,78 28,75 28,68 Z" />
+    <!-- Cat/fox cream face -->
+    <path android:fillColor="#FFFFFF" android:pathData="M22,49 C22,33 34,26 48,26 C62,26 74,33 74,49 C74,62 62,69 48,69 C34,69 22,62 22,49 Z" />
+    <!-- Soft lavender forehead patch -->
+    <path android:fillColor="#EDE8FF" android:pathData="M39,27 C42,35 54,35 57,27 C52,26 44,26 39,27 Z" />
+    <!-- Happy eyes -->
+    <path android:strokeColor="#3A2F58" android:strokeWidth="2.8" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M34,47 C36,43.5 40,43.5 42,47" />
+    <path android:strokeColor="#3A2F58" android:strokeWidth="2.8" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M54,47 C56,43.5 60,43.5 62,47" />
+    <!-- Blushing cheeks & tiny nose -->
+    <path android:fillColor="#FFC1D9" android:fillAlpha="0.7" android:pathData="M32,54 A4.5,2.8 0 1,1 31.9,54 Z" />
+    <path android:fillColor="#FFC1D9" android:fillAlpha="0.7" android:pathData="M64,54 A4.5,2.8 0 1,1 63.9,54 Z" />
+    <path android:fillColor="#5F33E1" android:pathData="M45.5,52.5 L50.5,52.5 L48,56 Z" />
+    <path android:strokeColor="#5F33E1" android:strokeWidth="2" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M43,58 C45.5,60.5 47,59.5 48,57 C49,59.5 50.5,60.5 53,58" />
+</vector>

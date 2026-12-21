@@ -5,6 +5,7 @@ import `in`.wizhy.calmtask.data.local.dao.TaskListDao
 import `in`.wizhy.calmtask.data.local.entity.toDomain
 import `in`.wizhy.calmtask.data.local.entity.toEntity
 import `in`.wizhy.calmtask.domain.model.Task
+import `in`.wizhy.calmtask.domain.model.TaskStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -19,6 +20,9 @@ interface TaskRepository {
     fun observeTaskById(taskId: String): Flow<Task?>
     suspend fun upsertTask(task: Task)
     suspend fun setTaskCompleted(taskId: String, completed: Boolean, timestamp: Long = System.currentTimeMillis())
+    suspend fun setTaskStatus(taskId: String, status: TaskStatus, timestamp: Long = System.currentTimeMillis()) {
+        setTaskCompleted(taskId, status.isDone, timestamp)
+    }
     suspend fun moveTaskToList(taskId: String, listId: String?, timestamp: Long = System.currentTimeMillis())
     suspend fun deleteTask(taskId: String)
 }
@@ -72,6 +76,20 @@ class RoomTaskRepository(
             taskId = taskId,
             completed = completed,
             completedAt = if (completed) timestamp else null,
+            updatedAt = timestamp
+        )
+    }
+
+    override suspend fun setTaskStatus(
+        taskId: String,
+        status: TaskStatus,
+        timestamp: Long
+    ) {
+        taskDao.updateTaskStatus(
+            taskId = taskId,
+            status = status.storageKey,
+            completed = status.isDone,
+            completedAt = if (status.isDone) timestamp else null,
             updatedAt = timestamp
         )
     }

@@ -37,6 +37,7 @@ sealed interface CompletedUiState {
         val totalCompletedCount: Int,
         val totalTaskCount: Int,
         val lists: List<TaskList>,
+        val listsById: Map<String, TaskList> = emptyMap(),
         val listNamesById: Map<String, String>,
         val hasUnassignedTasks: Boolean
     ) : CompletedUiState {
@@ -121,6 +122,7 @@ class CompletedViewModel(
                     totalCompletedCount = allTasks.count { it.completed },
                     totalTaskCount = allTasks.size,
                     lists = lists,
+                    listsById = lists.associateBy { it.id },
                     listNamesById = listNamesById,
                     hasUnassignedTasks = allTasks.any { it.listId == null }
                 )
@@ -173,6 +175,26 @@ class CompletedViewModel(
                         CompletedUiEffect.TaskRestoredToActive
                     }
                 )
+            }.onFailure {
+                _effects.send(CompletedUiEffect.ActionError)
+            }
+        }
+    }
+
+    fun cycleTaskStatus(task: Task) {
+        viewModelScope.launch {
+            runCatching {
+                val next = task.status.nextStatus()
+                taskRepository.setTaskStatus(
+                    taskId = task.id,
+                    status = next,
+                    timestamp = clockMillisProvider()
+                )
+                if (next.isDone) {
+                    _effects.send(CompletedUiEffect.TaskCompleted)
+                } else if (task.status.isDone) {
+                    _effects.send(CompletedUiEffect.TaskRestoredToActive)
+                }
             }.onFailure {
                 _effects.send(CompletedUiEffect.ActionError)
             }

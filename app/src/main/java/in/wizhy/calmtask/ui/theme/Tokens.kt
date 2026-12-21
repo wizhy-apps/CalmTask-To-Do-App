@@ -20,13 +20,13 @@ object CalmSpacing {
 }
 
 /**
- * Differentiated corner-radius scale for refined, calm geometry.
+ * Differentiated corner-radius scale matching the modern rounded card UI system.
  */
 object CalmRadius {
     val xs = 8.dp
     val sm = 12.dp
     val md = 16.dp
-    val lg = 20.dp
+    val lg = 18.dp
     val xl = 24.dp
     val sheetTop = 28.dp
     val pill = 999.dp
@@ -41,14 +41,16 @@ object CalmBorder {
 }
 
 /**
- * Restrained elevation values favoring surface contrast & borders over heavy shadows.
+ * Elevation values favoring soft tinted ambient shadows on Light cards
+ * and crisp hairline borders on Dark surfaces.
  */
 object CalmElevation {
     val none = 0.dp
-    val subtle = 1.dp
-    val card = 2.dp
-    val floating = 4.dp
-    val overlay = 6.dp
+    val subtle = 2.dp
+    val card = 4.dp
+    val floating = 8.dp
+    val hero = 12.dp
+    val overlay = 10.dp
 }
 
 /**
@@ -63,23 +65,30 @@ object CalmIconSize {
 }
 
 /**
- * Accessibility touch target & adaptive width thresholds.
+ * Accessibility touch target & adaptive layout thresholds.
  */
 object CalmDimensions {
     val minTouchTarget = 48.dp
-    val buttonHeight = 50.dp
+    val buttonHeight = 52.dp
+    val primaryCtaHeight = 54.dp
     val compactBreakpoint = 600.dp
     val maxReadingWidth = 720.dp
     val checkboxVisualSize = 24.dp
+    val navBarHeight = 68.dp
+    val centerFabSize = 60.dp
+    val centerFabCutoutRadius = 38.dp
+    val datePillWidth = 60.dp
+    val datePillHeight = 84.dp
 }
 
 /**
- * Subtle, fast motion durations (in ms). Collapsed to 0 when reduced motion is enabled.
+ * Subtle, smooth motion durations (in ms). Collapsed to 0 when reduced motion is enabled.
  */
 object CalmMotion {
     const val FastMs = 150
     const val StandardMs = 220
     const val GentleMs = 280
+    const val ProgressRingMs = 600
 }
 
 val CalmShapes = Shapes(

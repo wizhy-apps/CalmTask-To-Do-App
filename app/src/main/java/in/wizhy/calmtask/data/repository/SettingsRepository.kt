@@ -21,6 +21,10 @@ interface SettingsRepository {
     suspend fun setDefaultListId(listId: String?)
     suspend fun setStartOfWeek(startOfWeek: StartOfWeek)
     suspend fun setConfirmBeforeDelete(confirm: Boolean)
+    suspend fun setHasSeenOnboarding(seen: Boolean) {}
+    suspend fun setDisplayName(name: String) {}
+    suspend fun setAvatarKey(avatarKey: String) {}
+    suspend fun setHapticsEnabled(enabled: Boolean) {}
 }
 
 class DataStoreSettingsRepository(
@@ -43,6 +47,22 @@ class DataStoreSettingsRepository(
 
     override suspend fun setConfirmBeforeDelete(confirm: Boolean) {
         preferencesStore.setConfirmBeforeDelete(confirm)
+    }
+
+    override suspend fun setHasSeenOnboarding(seen: Boolean) {
+        preferencesStore.setHasSeenOnboarding(seen)
+    }
+
+    override suspend fun setDisplayName(name: String) {
+        preferencesStore.setDisplayName(name)
+    }
+
+    override suspend fun setAvatarKey(avatarKey: String) {
+        preferencesStore.setAvatarKey(avatarKey)
+    }
+
+    override suspend fun setHapticsEnabled(enabled: Boolean) {
+        preferencesStore.setHapticsEnabled(enabled)
     }
 }
 
@@ -73,5 +93,21 @@ class InMemorySettingsRepository(
 
     override suspend fun setConfirmBeforeDelete(confirm: Boolean) {
         state.update { it.copy(confirmBeforeDelete = confirm) }
+    }
+
+    override suspend fun setHasSeenOnboarding(seen: Boolean) {
+        state.update { it.copy(hasSeenOnboarding = seen) }
+    }
+
+    override suspend fun setDisplayName(name: String) {
+        state.update { it.copy(displayName = name.trim()) }
+    }
+
+    override suspend fun setAvatarKey(avatarKey: String) {
+        state.update { it.copy(avatarKey = avatarKey.ifBlank { "avatar_1" }) }
+    }
+
+    override suspend fun setHapticsEnabled(enabled: Boolean) {
+        state.update { it.copy(hapticsEnabled = enabled) }
     }
 }

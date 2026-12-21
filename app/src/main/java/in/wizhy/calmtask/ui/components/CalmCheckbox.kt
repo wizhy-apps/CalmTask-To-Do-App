@@ -51,6 +51,7 @@ fun CalmTaskCheckbox(
 ) {
     val colors = CalmTaskTheme.colors
     val reducedMotion = CalmTaskTheme.isReducedMotion
+    val haptics = CalmTaskTheme.haptics
 
     val fillColor by animateColorAsState(
         targetValue = when {
@@ -98,7 +99,10 @@ fun CalmTaskCheckbox(
                 role = Role.Checkbox,
                 interactionSource = interactionSource,
                 indication = ripple(bounded = false, radius = 24.dp),
-                onValueChange = onCheckedChange
+                onValueChange = { nextChecked ->
+                    if (nextChecked) haptics.confirm() else haptics.softToggle()
+                    onCheckedChange(nextChecked)
+                }
             ),
         contentAlignment = Alignment.Center
     ) {

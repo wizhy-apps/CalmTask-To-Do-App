@@ -25,5 +25,9 @@ data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.LIGHT,
     val defaultListId: String? = null,
     val startOfWeek: StartOfWeek = StartOfWeek.MONDAY,
-    val confirmBeforeDelete: Boolean = true
+    val confirmBeforeDelete: Boolean = true,
+    val hasSeenOnboarding: Boolean = false,
+    val displayName: String = "",
+    val avatarKey: String = "avatar_1",
+    val hapticsEnabled: Boolean = true
 )

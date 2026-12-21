@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Mint pastel circle backdrop -->
+    <path android:fillColor="#CFF0EA" android:pathData="M48,0 A48,48 0 1,1 47.9,0 Z" />
+    <!-- Soft sweater shoulders -->
+    <path android:fillColor="#FFF5E9" android:pathData="M14,96 C16,74 30,66 48,66 C66,66 80,74 82,96 Z" />
+    <path android:fillColor="#E9D8C7" android:pathData="M38,67 C42,74 54,74 58,67 L58,72 C53,79 43,79 38,72 Z" />
+    <!-- Dark bob hair back -->
+    <path android:fillColor="#2E263D" android:pathData="M24,44 C24,25 34,16 48,16 C62,16 72,25 72,44 L72,62 C72,66 68,68 64,66 L32,66 C28,68 24,66 24,62 Z" />
+    <!-- Neck -->
+    <path android:fillColor="#F5C9A8" android:pathData="M41,56 L55,56 L55,70 L41,70 Z" />
+    <!-- Face -->
+    <path android:fillColor="#FAD8BD" android:pathData="M30,42 C30,29 38,24 48,24 C58,24 66,29 66,42 C66,56 58,63 48,63 C38,63 30,56 30,42 Z" />
+    <!-- Bangs -->
+    <path android:fillColor="#2E263D" android:pathData="M28,40 C30,25 38,20 48,20 C58,20 66,25 68,40 C60,31 53,29 48,32 C42,29 34,31 28,40 Z" />
+    <!-- Eyes & smile -->
+    <path android:fillColor="#2E263D" android:pathData="M40,42 A2.4,2.4 0 1,1 39.9,42 Z" />
+    <path android:fillColor="#2E263D" android:pathData="M56,42 A2.4,2.4 0 1,1 55.9,42 Z" />
+    <path android:fillColor="#F5A6A6" android:fillAlpha="0.65" android:pathData="M36,49 A4,2.5 0 1,1 35.9,49 Z" />
+    <path android:fillColor="#F5A6A6" android:fillAlpha="0.65" android:pathData="M60,49 A4,2.5 0 1,1 59.9,49 Z" />
+    <path android:strokeColor="#8F4D42" android:strokeWidth="2.2" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M42.5,51.5 C45,55 51,55 53.5,51.5" />
+</vector>

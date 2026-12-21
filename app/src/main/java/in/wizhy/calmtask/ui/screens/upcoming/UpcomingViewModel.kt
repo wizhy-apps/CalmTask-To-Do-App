@@ -7,6 +7,7 @@ import `in`.wizhy.calmtask.data.repository.TaskListRepository
 import `in`.wizhy.calmtask.data.repository.TaskRepository
 import `in`.wizhy.calmtask.domain.model.Task
 import `in`.wizhy.calmtask.domain.model.TaskList
+import `in`.wizhy.calmtask.domain.model.TaskStatus
 import `in`.wizhy.calmtask.domain.util.CalmDateUtils
 import `in`.wizhy.calmtask.domain.util.DateStripItem
 import `in`.wizhy.calmtask.ui.screens.taskeditor.TaskEditorResult
@@ -35,6 +36,13 @@ data class UpcomingDateGroup(
     val activeCount: Int get() = tasks.count { !it.completed }
 }
 
+enum class TasksPillFilter {
+    ALL,
+    TODO,
+    IN_PROGRESS,
+    DONE
+}
+
 sealed interface UpcomingUiState {
     data object Loading : UpcomingUiState
 
@@ -42,6 +50,7 @@ sealed interface UpcomingUiState {
         val todayIso: String,
         val tomorrowIso: String,
         val selectedDateIso: String?,
+        val selectedStatusFilter: TasksPillFilter = TasksPillFilter.ALL,
         val showCompleted: Boolean,
         val dateStrip: List<DateStripItem>,
         val taskCountsByDate: Map<String, Int>,
@@ -49,6 +58,7 @@ sealed interface UpcomingUiState {
         val totalActiveUpcomingCount: Int,
         val completedCountInScope: Int,
         val lists: List<TaskList>,
+        val listsById: Map<String, TaskList> = emptyMap(),
         val listNamesById: Map<String, String>
     ) : UpcomingUiState {
         val isEmpty: Boolean get() = groups.isEmpty()
@@ -76,6 +86,7 @@ class UpcomingViewModel(
 ) : ViewModel() {
 
     private val selectedDateIsoFlow = MutableStateFlow<String?>(null)
+    private val selectedStatusFilterFlow = MutableStateFlow(TasksPillFilter.ALL)
     private val showCompletedFlow = MutableStateFlow(true)
 
     private val _uiState = MutableStateFlow<UpcomingUiState>(UpcomingUiState.Loading)
@@ -93,6 +104,10 @@ class UpcomingViewModel(
 
     fun selectDate(isoDate: String?) {
         selectedDateIsoFlow.value = isoDate
+    }
+
+    fun selectStatusFilter(filter: TasksPillFilter) {
+        selectedStatusFilterFlow.value = filter
     }
 
     fun toggleShowCompleted() {
@@ -119,8 +134,9 @@ class UpcomingViewModel(
                 taskRepository.observeAllTasks(),
                 taskListRepository.observeAllLists(),
                 selectedDateIsoFlow,
+                selectedStatusFilterFlow,
                 showCompletedFlow
-            ) { allTasks, lists, selectedDateIso, showCompleted ->
+            ) { allTasks, lists, selectedDateIso, statusFilter, showCompleted ->
                 buildReadyState(
                     allTasks = allTasks,
                     lists = lists,
@@ -128,6 +144,7 @@ class UpcomingViewModel(
                     tomorrowIso = tomorrowIso,
                     dateStrip = dateStrip,
                     selectedDateIso = selectedDateIso,
+                    statusFilter = statusFilter,
                     showCompleted = showCompleted
                 )
             }
@@ -147,8 +164,15 @@ class UpcomingViewModel(
         tomorrowIso: String,
         dateStrip: List<DateStripItem>,
         selectedDateIso: String?,
+        statusFilter: TasksPillFilter,
         showCompleted: Boolean
     ): UpcomingUiState.Ready {
+        fun matchesPill(task: Task): Boolean = when (statusFilter) {
+            TasksPillFilter.ALL -> showCompleted || !task.completed
+            TasksPillFilter.TODO -> task.status == TaskStatus.TODO
+            TasksPillFilter.IN_PROGRESS -> task.status == TaskStatus.IN_PROGRESS
+            TasksPillFilter.DONE -> task.status == TaskStatus.DONE
+        }
         val taskComparator = compareBy<Task> { it.completed }
             .thenBy { it.dueTime == null }
             .thenBy { it.dueTime ?: "99:99" }
@@ -167,7 +191,7 @@ class UpcomingViewModel(
             val tasksForDate = allTasks.filter { it.dueDate == selectedDateIso }
             completedCountInScope = tasksForDate.count { it.completed }
             val visibleTasks = tasksForDate
-                .filter { showCompleted || !it.completed }
+                .filter(::matchesPill)
                 .sortedWith(taskComparator)
 
             groups = if (visibleTasks.isEmpty()) {
@@ -189,8 +213,8 @@ class UpcomingViewModel(
             val noDateTasks = allTasks.filter { it.dueDate.isNullOrBlank() }
             completedCountInScope = futureDatedTasks.count { it.completed } + noDateTasks.count { it.completed }
 
-            val visibleFutureDated = futureDatedTasks.filter { showCompleted || !it.completed }
-            val visibleNoDate = noDateTasks.filter { showCompleted || !it.completed }.sortedWith(taskComparator)
+            val visibleFutureDated = futureDatedTasks.filter(::matchesPill)
+            val visibleNoDate = noDateTasks.filter(::matchesPill).sortedWith(taskComparator)
 
             val groupedFuture = visibleFutureDated
                 .groupBy { it.dueDate!! }
@@ -229,6 +253,7 @@ class UpcomingViewModel(
             todayIso = todayIso,
             tomorrowIso = tomorrowIso,
             selectedDateIso = selectedDateIso,
+            selectedStatusFilter = statusFilter,
             showCompleted = showCompleted,
             dateStrip = dateStrip,
             taskCountsByDate = activeCountsByDate,
@@ -236,6 +261,7 @@ class UpcomingViewModel(
             totalActiveUpcomingCount = totalActiveUpcoming,
             completedCountInScope = completedCountInScope,
             lists = lists,
+            listsById = lists.associateBy { it.id },
             listNamesById = lists.associate { it.id to it.name }
         )
     }
@@ -282,14 +308,34 @@ class UpcomingViewModel(
     fun toggleTaskCompletion(task: Task, completed: Boolean) {
         viewModelScope.launch {
             runCatching {
-                taskRepository.setTaskCompleted(
+                taskRepository.setTaskStatus(
                     taskId = task.id,
-                    completed = completed,
+                    status = if (completed) TaskStatus.DONE else TaskStatus.TODO,
                     timestamp = clockMillisProvider()
                 )
                 _effects.send(
                     if (completed) UpcomingUiEffect.TaskCompleted else UpcomingUiEffect.TaskReopened
                 )
+            }.onFailure {
+                _effects.send(UpcomingUiEffect.ActionError)
+            }
+        }
+    }
+
+    fun cycleTaskStatus(task: Task) {
+        viewModelScope.launch {
+            runCatching {
+                val next = task.status.nextStatus()
+                taskRepository.setTaskStatus(
+                    taskId = task.id,
+                    status = next,
+                    timestamp = clockMillisProvider()
+                )
+                if (next == TaskStatus.DONE) {
+                    _effects.send(UpcomingUiEffect.TaskCompleted)
+                } else if (task.status == TaskStatus.DONE) {
+                    _effects.send(UpcomingUiEffect.TaskReopened)
+                }
             }.onFailure {
                 _effects.send(UpcomingUiEffect.ActionError)
             }

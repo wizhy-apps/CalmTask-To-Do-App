@@ -19,7 +19,8 @@ data class DateStripItem(
     val dayOfWeekShort: String,
     val dayOfMonth: String,
     val isToday: Boolean,
-    val isTomorrow: Boolean
+    val isTomorrow: Boolean,
+    val monthShort: String = ""
 )
 
 /**
@@ -78,6 +79,7 @@ object CalmDateUtils {
     ): List<DateStripItem> {
         val tomorrow = tomorrowIso(todayIso)
         val dowFormat = SimpleDateFormat("EEE", locale)
+        val monthFormat = SimpleDateFormat("MMM", locale)
         return (0 until daysCount).map { offset ->
             val iso = addDays(todayIso, offset)
             val cal = parseIsoToLocalCalendar(iso) ?: Calendar.getInstance()
@@ -86,7 +88,8 @@ object CalmDateUtils {
                 dayOfWeekShort = dowFormat.format(cal.time),
                 dayOfMonth = cal.get(Calendar.DAY_OF_MONTH).toString(),
                 isToday = iso == todayIso,
-                isTomorrow = iso == tomorrow
+                isTomorrow = iso == tomorrow,
+                monthShort = monthFormat.format(cal.time)
             )
         }
     }

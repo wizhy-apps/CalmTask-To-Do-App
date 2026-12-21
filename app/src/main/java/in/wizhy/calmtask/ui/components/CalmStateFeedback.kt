@@ -1,6 +1,8 @@
 package `in`.wizhy.calmtask.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -151,30 +155,54 @@ fun CalmEmptyState(
     description: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onActionClick: (() -> Unit)? = null
+    onActionClick: (() -> Unit)? = null,
+    @DrawableRes illustrationRes: Int? = null
 ) {
     val colors = CalmTaskTheme.colors
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = CalmSpacing.xl, vertical = CalmSpacing.xxl)
+            .padding(horizontal = CalmSpacing.xl, vertical = CalmSpacing.xl)
             .testTag("calm_empty_state"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .clip(CircleShape)
-                .background(colors.accent.copy(alpha = if (colors.isDark) 0.7f else 0.35f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = colors.onAccent,
-                modifier = Modifier.size(CalmIconSize.lg)
-            )
+        if (illustrationRes != null) {
+            Box(
+                modifier = Modifier
+                    .size(164.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (colors.isDark) {
+                            colors.primaryContainer.copy(alpha = 0.35f)
+                        } else {
+                            Color.Transparent
+                        }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(illustrationRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(152.dp)
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(colors.accent.copy(alpha = if (colors.isDark) 0.7f else 0.35f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = colors.onAccent,
+                    modifier = Modifier.size(CalmIconSize.lg)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(CalmSpacing.lg))

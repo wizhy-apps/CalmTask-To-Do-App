@@ -61,12 +61,14 @@ import `in`.wizhy.calmtask.domain.model.Task
 import `in`.wizhy.calmtask.domain.model.TaskList
 import `in`.wizhy.calmtask.ui.components.CalmBottomSheet
 import `in`.wizhy.calmtask.ui.components.CalmCard
+import `in`.wizhy.calmtask.ui.components.CalmCategoryBadge
 import `in`.wizhy.calmtask.ui.components.CalmConfirmDialog
 import `in`.wizhy.calmtask.ui.components.CalmEmptyState
 import `in`.wizhy.calmtask.ui.components.CalmErrorState
 import `in`.wizhy.calmtask.ui.components.CalmFab
 import `in`.wizhy.calmtask.ui.components.CalmLoadingState
-import `in`.wizhy.calmtask.ui.components.CalmTaskItemWithActions
+import `in`.wizhy.calmtask.ui.components.CalmProgressRing
+import `in`.wizhy.calmtask.ui.components.CalmSwipeableTaskCard
 import `in`.wizhy.calmtask.ui.components.CalmTopBar
 import `in`.wizhy.calmtask.ui.screens.taskeditor.TaskEditorSheet
 import `in`.wizhy.calmtask.ui.theme.CalmDimensions
@@ -181,6 +183,7 @@ fun ListDetailScreen(
                 title = headerTitle,
                 subtitle = headerSubtitle,
                 onNavigateBack = onNavigateBack,
+                containerColor = Color.Transparent,
                 actions = {
                     if (readyState != null && !readyState.isUnassigned && readyState.list != null) {
                         IconButton(
@@ -261,11 +264,7 @@ fun ListDetailScreen(
                         ) {
                             item(key = "list_progress_card") {
                                 ListDetailProgressCard(
-                                    icon = state.list?.let { CalmListStyle.resolveIcon(it.iconKey) }
-                                        ?: Icons.Rounded.Inbox,
-                                    accentContainer = state.list?.let {
-                                        CalmListStyle.resolveAccentContainer(it.accentKey)
-                                    } ?: CalmTaskTheme.colors.surfaceSubtle,
+                                    taskList = state.list,
                                     completedCount = state.completedCount,
                                     totalCount = state.totalCount,
                                     progress = state.progress
@@ -286,23 +285,22 @@ fun ListDetailScreen(
                                     items = state.activeTasks,
                                     key = { it.id }
                                 ) { task ->
-                                    CalmTaskItemWithActions(
+                                    CalmSwipeableTaskCard(
                                         task = task,
                                         todayIso = state.todayIso,
-                                        listName = null,
+                                        taskList = state.list,
+                                        onCycleStatus = { viewModel.cycleTaskStatus(task) },
                                         onToggleComplete = { checked ->
                                             viewModel.toggleTaskCompletion(task, checked)
                                         },
-                                        onClick = { onOpenTaskDetail(task.id) },
-                                        onEdit = { openEditTask(task) },
-                                        onMoveList = { movingTask = task },
                                         onRequestDelete = {
                                             if (confirmBeforeDelete) {
                                                 deletingTask = task
                                             } else {
                                                 viewModel.deleteTask(task)
                                             }
-                                        }
+                                        },
+                                        onClick = { onOpenTaskDetail(task.id) }
                                     )
                                 }
                             }
@@ -322,23 +320,22 @@ fun ListDetailScreen(
                                     items = state.completedTasks,
                                     key = { it.id }
                                 ) { task ->
-                                    CalmTaskItemWithActions(
+                                    CalmSwipeableTaskCard(
                                         task = task,
                                         todayIso = state.todayIso,
-                                        listName = null,
+                                        taskList = state.list,
+                                        onCycleStatus = { viewModel.cycleTaskStatus(task) },
                                         onToggleComplete = { checked ->
                                             viewModel.toggleTaskCompletion(task, checked)
                                         },
-                                        onClick = { onOpenTaskDetail(task.id) },
-                                        onEdit = { openEditTask(task) },
-                                        onMoveList = { movingTask = task },
                                         onRequestDelete = {
                                             if (confirmBeforeDelete) {
                                                 deletingTask = task
                                             } else {
                                                 viewModel.deleteTask(task)
                                             }
-                                        }
+                                        },
+                                        onClick = { onOpenTaskDetail(task.id) }
                                     )
                                 }
                             }
@@ -388,7 +385,11 @@ fun ListDetailScreen(
                     existing = currentList,
                     name = result.name,
                     iconKey = result.iconKey,
-                    accentKey = result.accentKey
+                    accentKey = result.accentKey,
+                    description = result.description,
+                    startDate = result.startDate,
+                    endDate = result.endDate,
+                    logoPath = result.logoPath
                 )
                 isListEditorOpen = false
             },
@@ -428,91 +429,78 @@ fun ListDetailScreen(
 
 @Composable
 private fun ListDetailProgressCard(
-    icon: ImageVector,
-    accentContainer: Color,
+    taskList: TaskList?,
     completedCount: Int,
     totalCount: Int,
     progress: Float
 ) {
     val colors = CalmTaskTheme.colors
-    val reducedMotion = CalmTaskTheme.isReducedMotion
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = if (reducedMotion) snap() else tween(CalmMotion.GentleMs),
-        label = "listDetailProgress"
-    )
-    val percentage = (progress * 100).toInt()
+    val ringColor = taskList?.let { CalmListStyle.resolveIconTint(it.accentKey) } ?: colors.primary
+    val trackColor = taskList?.let { CalmListStyle.resolveAccentContainer(it.accentKey) } ?: colors.surfaceSubtle
 
     CalmCard(
         modifier = Modifier.testTag("list_detail_progress_card"),
         cornerRadius = CalmRadius.lg
     ) {
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(CalmSpacing.sm)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            if (taskList != null) {
+                CalmCategoryBadge(
+                    iconKey = taskList.iconKey,
+                    accentKey = taskList.accentKey,
+                    logoPath = taskList.logoPath,
+                    size = 48.dp,
+                    iconSize = 24.dp,
+                    cornerRadius = CalmRadius.sm
+                )
+            } else {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(CalmRadius.md))
-                        .background(accentContainer),
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(CalmRadius.sm))
+                        .background(colors.surfaceSubtle),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = icon,
+                        imageVector = Icons.Rounded.Inbox,
                         contentDescription = null,
                         tint = colors.textPrimary,
-                        modifier = Modifier.size(CalmIconSize.sm)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(CalmSpacing.md))
-
-                Text(
-                    text = stringResource(R.string.list_task_count_summary, completedCount, totalCount),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.textPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-
-                val isComplete = completedCount == totalCount
-                Surface(
-                    shape = RoundedCornerShape(CalmRadius.pill),
-                    color = if (isComplete) {
-                        colors.success.copy(alpha = if (colors.isDark) 0.25f else 0.65f)
-                    } else {
-                        colors.surfaceSubtle
-                    }
-                ) {
-                    Text(
-                        text = "$percentage%",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (isComplete) {
-                            if (colors.isDark) colors.success else colors.successForeground
-                        } else {
-                            colors.textPrimary
-                        },
-                        modifier = Modifier.padding(
-                            horizontal = CalmSpacing.sm,
-                            vertical = CalmSpacing.xxs
-                        )
+                        modifier = Modifier.size(CalmIconSize.md)
                     )
                 }
             }
 
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(CalmRadius.pill)),
-                color = if (completedCount == totalCount) colors.success else colors.primary,
-                trackColor = colors.surfaceSubtle,
-                strokeCap = StrokeCap.Round
+            Spacer(modifier = Modifier.width(CalmSpacing.md))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.list_task_count_summary, completedCount, totalCount),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.textPrimary
+                )
+                if (!taskList?.description.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = taskList.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(CalmSpacing.sm))
+
+            CalmProgressRing(
+                progress = progress,
+                size = 52.dp,
+                strokeWidth = 5.dp,
+                progressColor = ringColor,
+                trackColor = trackColor,
+                labelColor = colors.textPrimary
             )
         }
     }

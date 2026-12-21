@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="180dp"
+    android:viewportWidth="180"
+    android:viewportHeight="180">
+
+    <!-- Soft pastel backdrop halo -->
+    <path
+        android:fillColor="#EDE8FF"
+        android:fillAlpha="0.65"
+        android:pathData="M90,26 A64,64 0 1,1 89.9,26 Z" />
+
+    <!-- Back rounded task card -->
+    <path
+        android:fillColor="#FFE9E1"
+        android:pathData="M42,60 C42,53.4 47.4,48 54,48 L112,48 C118.6,48 124,53.4 124,60 L124,102 C124,108.6 118.6,114 112,114 L54,114 C47.4,114 42,108.6 42,102 Z" />
+    <!-- Front rounded task card -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#E8E3F5"
+        android:strokeWidth="2"
+        android:pathData="M34,76 C34,69.4 39.4,64 46,64 L106,64 C112.6,64 118,69.4 118,76 L118,122 C118,128.6 112.6,134 106,134 L46,134 C39.4,134 34,128.6 34,122 Z" />
+    <!-- Subtle task lines -->
+    <path android:fillColor="#D7F5EB" android:pathData="M50,82 A5,5 0 1,1 49.9,82 Z" />
+    <path android:fillColor="#E8E3F5" android:pathData="M62,79 L98,79 C99.7,79 101,80.3 101,82 C101,83.7 99.7,85 98,85 L62,85 C60.3,85 59,83.7 59,82 C59,80.3 60.3,79 62,79 Z" />
+    <path android:fillColor="#FFE4F2" android:pathData="M50,100 A5,5 0 1,1 49.9,100 Z" />
+    <path android:fillColor="#E8E3F5" android:pathData="M62,97 L92,97 C93.7,97 95,98.3 95,100 C95,101.7 93.7,103 92,103 L62,103 C60.3,103 59,101.7 59,100 C59,98.3 60.3,97 62,97 Z" />
+    <path android:fillColor="#E3F2FF" android:pathData="M50,118 A5,5 0 1,1 49.9,118 Z" />
+    <path android:fillColor="#E8E3F5" android:pathData="M62,115 L84,115 C85.7,115 87,116.3 87,118 C87,119.7 85.7,121 84,121 L62,121 C60.3,121 59,119.7 59,118 C59,116.3 60.3,115 62,115 Z" />
+
+    <!-- Magnifying glass handle -->
+    <path
+        android:strokeColor="#5F33E1"
+        android:strokeWidth="12"
+        android:strokeLineCap="round"
+        android:pathData="M119,119 L142,142" />
+    <!-- Magnifying glass rim -->
+    <path
+        android:fillColor="#E3F2FF"
+        android:fillAlpha="0.88"
+        android:strokeColor="#5F33E1"
+        android:strokeWidth="8"
+        android:pathData="M100,66 A28,28 0 1,1 99.9,66 Z" />
+    <!-- Glass shine -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M86,84 A16,16 0 0,1 102,75" />
+
+    <!-- Sparkles -->
+    <path android:fillColor="#63DFB7" android:pathData="M140,48 L143,55 L150,58 L143,61 L140,68 L137,61 L130,58 L137,55 Z" />
+    <path android:fillColor="#A58BFF" android:pathData="M34,42 L36,47 L41,49 L36,51 L34,56 L32,51 L27,49 L32,47 Z" />
+    <path android:fillColor="#FFD166" android:pathData="M56,148 A4,4 0 1,1 55.9,148 Z" />
+</vector>

@@ -102,14 +102,15 @@ fun TaskEditorSheet(
 ) {
     val colors = CalmTaskTheme.colors
     val isReducedMotion = CalmTaskTheme.isReducedMotion
+    val haptics = CalmTaskTheme.haptics
     val isEditMode = editingTask != null
 
     val initialTitle = editingTask?.title ?: ""
     val initialDescription = editingTask?.description ?: ""
-    val initialDueDate = if (isEditMode) editingTask?.dueDate else defaultDueDateIso
+    val initialDueDate = if (isEditMode) editingTask.dueDate else defaultDueDateIso
     val initialDueTime = editingTask?.dueTime
     val initialPriority = editingTask?.priority ?: Priority.MEDIUM
-    val initialListId = if (isEditMode) editingTask?.listId else defaultListId
+    val initialListId = if (isEditMode) editingTask.listId else defaultListId
 
     var title by rememberSaveable(editingTask?.id) { mutableStateOf(initialTitle) }
     var description by rememberSaveable(editingTask?.id) { mutableStateOf(initialDescription) }
@@ -145,8 +146,10 @@ fun TaskEditorSheet(
     val attemptSave: () -> Unit = {
         val trimmedTitle = title.trim()
         if (trimmedTitle.isEmpty()) {
+            haptics.reject()
             titleError = titleErrorText
         } else {
+            haptics.confirm()
             onSave(
                 TaskEditorResult(
                     existingTaskId = editingTask?.id,

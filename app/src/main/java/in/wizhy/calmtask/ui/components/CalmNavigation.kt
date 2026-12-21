@@ -15,15 +15,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +48,7 @@ import `in`.wizhy.calmtask.ui.theme.CalmSpacing
 import `in`.wizhy.calmtask.ui.theme.CalmTaskTheme
 
 /**
- * The 5 primary CalmTask navigation destinations.
+ * The 4 primary CalmTask navigation destinations (Home · Tasks · [center +] · Completed · Profile).
  */
 enum class CalmTopDestination(
     val route: String,
@@ -61,37 +59,30 @@ enum class CalmTopDestination(
 ) {
     TODAY(
         route = CalmTaskRoutes.TODAY,
-        labelRes = R.string.nav_today,
-        selectedIcon = Icons.Rounded.Today,
-        unselectedIcon = Icons.Outlined.Today,
+        labelRes = R.string.nav_home,
+        selectedIcon = Icons.Rounded.Home,
+        unselectedIcon = Icons.Outlined.Home,
         testTagName = "nav_item_today"
     ),
     UPCOMING(
         route = CalmTaskRoutes.UPCOMING,
-        labelRes = R.string.nav_upcoming,
+        labelRes = R.string.nav_tasks,
         selectedIcon = Icons.Rounded.CalendarMonth,
         unselectedIcon = Icons.Outlined.CalendarMonth,
         testTagName = "nav_item_upcoming"
     ),
-    LISTS(
-        route = CalmTaskRoutes.LISTS,
-        labelRes = R.string.nav_lists,
-        selectedIcon = Icons.Rounded.Folder,
-        unselectedIcon = Icons.Outlined.Folder,
-        testTagName = "nav_item_lists"
-    ),
     COMPLETED(
         route = CalmTaskRoutes.COMPLETED,
         labelRes = R.string.nav_completed,
-        selectedIcon = Icons.Rounded.CheckCircle,
-        unselectedIcon = Icons.Outlined.CheckCircle,
+        selectedIcon = Icons.Rounded.Description,
+        unselectedIcon = Icons.Outlined.Description,
         testTagName = "nav_item_completed"
     ),
     SETTINGS(
         route = CalmTaskRoutes.SETTINGS,
-        labelRes = R.string.nav_settings,
-        selectedIcon = Icons.Rounded.Settings,
-        unselectedIcon = Icons.Outlined.Settings,
+        labelRes = R.string.nav_profile,
+        selectedIcon = Icons.Rounded.Person,
+        unselectedIcon = Icons.Outlined.Person,
         testTagName = "nav_item_settings"
     )
 }

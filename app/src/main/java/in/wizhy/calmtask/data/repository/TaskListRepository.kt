@@ -16,7 +16,22 @@ interface TaskListRepository {
     fun observeAllLists(): Flow<List<TaskList>>
     fun observeListById(listId: String): Flow<TaskList?>
     suspend fun ensureDefaultListsSeeded()
-    suspend fun createList(name: String, iconKey: String, accentKey: String, now: Long = System.currentTimeMillis()): TaskList
+    suspend fun createList(
+        name: String,
+        iconKey: String,
+        accentKey: String,
+        now: Long = System.currentTimeMillis()
+    ): TaskList
+    suspend fun createListWithDetails(
+        name: String,
+        iconKey: String,
+        accentKey: String,
+        description: String = "",
+        startDate: String? = null,
+        endDate: String? = null,
+        logoPath: String? = null,
+        now: Long = System.currentTimeMillis()
+    ): TaskList = createList(name = name, iconKey = iconKey, accentKey = accentKey, now = now)
     suspend fun updateList(list: TaskList)
     suspend fun deleteList(listId: String)
 }
@@ -55,6 +70,22 @@ class RoomTaskListRepository(
         iconKey: String,
         accentKey: String,
         now: Long
+    ): TaskList = createListWithDetails(
+        name = name,
+        iconKey = iconKey,
+        accentKey = accentKey,
+        now = now
+    )
+
+    override suspend fun createListWithDetails(
+        name: String,
+        iconKey: String,
+        accentKey: String,
+        description: String,
+        startDate: String?,
+        endDate: String?,
+        logoPath: String?,
+        now: Long
     ): TaskList {
         val nextSortOrder = taskListDao.getMaxSortOrder() + 1
         val newList = TaskList(
@@ -63,7 +94,11 @@ class RoomTaskListRepository(
             accentKey = accentKey,
             sortOrder = nextSortOrder,
             createdAt = now,
-            updatedAt = now
+            updatedAt = now,
+            description = description.trim(),
+            startDate = startDate,
+            endDate = endDate,
+            logoPath = logoPath
         )
         taskListDao.upsertList(newList.toEntity())
         return newList

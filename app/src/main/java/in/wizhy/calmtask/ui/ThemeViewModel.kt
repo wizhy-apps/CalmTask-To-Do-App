@@ -41,6 +41,30 @@ class ThemeViewModel(
         }
     }
 
+    fun setHasSeenOnboarding(seen: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setHasSeenOnboarding(seen)
+        }
+    }
+
+    fun setDisplayName(name: String) {
+        viewModelScope.launch {
+            settingsRepository.setDisplayName(name)
+        }
+    }
+
+    fun setAvatarKey(avatarKey: String) {
+        viewModelScope.launch {
+            settingsRepository.setAvatarKey(avatarKey)
+        }
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setHapticsEnabled(enabled)
+        }
+    }
+
     companion object {
         fun factory(settingsRepository: SettingsRepository): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {

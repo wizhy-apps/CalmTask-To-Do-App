@@ -7,6 +7,7 @@ import `in`.wizhy.calmtask.data.repository.TaskListRepository
 import `in`.wizhy.calmtask.data.repository.TaskRepository
 import `in`.wizhy.calmtask.domain.model.Task
 import `in`.wizhy.calmtask.domain.model.TaskList
+import `in`.wizhy.calmtask.domain.model.TaskStatus
 import `in`.wizhy.calmtask.domain.util.CalmDateUtils
 import `in`.wizhy.calmtask.ui.screens.taskeditor.TaskEditorResult
 import kotlinx.coroutines.Job
@@ -105,6 +106,30 @@ class TaskDetailViewModel(
                 .collect { state ->
                     _uiState.value = state
                 }
+        }
+    }
+
+    fun setStatus(status: TaskStatus) {
+        viewModelScope.launch {
+            toggleMutex.withLock {
+                runCatching {
+                    val latestTask = taskRepository.observeTaskById(taskId).first()
+                        ?: (uiState.value as? TaskDetailUiState.Ready)?.task
+                        ?: return@withLock
+                    taskRepository.setTaskStatus(
+                        taskId = latestTask.id,
+                        status = status,
+                        timestamp = clockMillisProvider()
+                    )
+                    if (status == TaskStatus.DONE && !latestTask.completed) {
+                        _effects.send(TaskDetailUiEffect.TaskCompleted)
+                    } else if (status != TaskStatus.DONE && latestTask.completed) {
+                        _effects.send(TaskDetailUiEffect.TaskReopened)
+                    }
+                }.onFailure {
+                    _effects.send(TaskDetailUiEffect.ActionError)
+                }
+            }
         }
     }
 

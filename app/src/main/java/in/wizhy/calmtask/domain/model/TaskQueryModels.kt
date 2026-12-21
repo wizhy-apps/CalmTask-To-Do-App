@@ -5,7 +5,8 @@ import `in`.wizhy.calmtask.ui.navigation.CalmTaskRoutes
 enum class TaskStatusFilter {
     COMPLETED,
     ALL,
-    ACTIVE
+    ACTIVE,
+    IN_PROGRESS
 }
 
 enum class TaskSortOption {
@@ -91,6 +92,7 @@ object TaskQueryEngine {
         when (status) {
             TaskStatusFilter.ALL -> true
             TaskStatusFilter.ACTIVE -> !task.completed
+            TaskStatusFilter.IN_PROGRESS -> !task.completed && task.status == TaskStatus.IN_PROGRESS
             TaskStatusFilter.COMPLETED -> task.completed
         }
 

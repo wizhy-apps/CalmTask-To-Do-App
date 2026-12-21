@@ -7,6 +7,7 @@ import `in`.wizhy.calmtask.data.repository.TaskListRepository
 import `in`.wizhy.calmtask.data.repository.TaskRepository
 import `in`.wizhy.calmtask.domain.model.Task
 import `in`.wizhy.calmtask.domain.model.TaskList
+import `in`.wizhy.calmtask.domain.model.TaskStatus
 import `in`.wizhy.calmtask.domain.util.CalmDateUtils
 import `in`.wizhy.calmtask.domain.util.GreetingPeriod
 import `in`.wizhy.calmtask.ui.screens.taskeditor.TaskEditorResult
@@ -21,6 +22,15 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
+data class HomeGroupSummary(
+    val list: TaskList,
+    val totalTasks: Int,
+    val completedTasks: Int
+) {
+    val progress: Float
+        get() = if (totalTasks == 0) 0f else completedTasks.toFloat() / totalTasks.toFloat()
+}
+
 sealed interface TodayUiState {
     data object Loading : TodayUiState
 
@@ -30,14 +40,21 @@ sealed interface TodayUiState {
         val greetingPeriod: GreetingPeriod,
         val activeTasks: List<Task>,
         val completedTasks: List<Task>,
+        val inProgressTasks: List<Task>,
+        val hasExplicitInProgress: Boolean,
+        val overdueTasks: List<Task>,
+        val timedTodayTasks: List<Task>,
+        val groupSummaries: List<HomeGroupSummary>,
         val lists: List<TaskList>,
+        val listsById: Map<String, TaskList>,
         val listNamesById: Map<String, String>
     ) : TodayUiState {
         val totalCount: Int get() = activeTasks.size + completedTasks.size
         val completedCount: Int get() = completedTasks.size
         val progress: Float
             get() = if (totalCount == 0) 0f else completedCount.toFloat() / totalCount.toFloat()
-        val isEmpty: Boolean get() = totalCount == 0
+        val isEmpty: Boolean get() = totalCount == 0 && groupSummaries.all { it.totalTasks == 0 } && inProgressTasks.isEmpty()
+        val hasDigestBadge: Boolean get() = overdueTasks.isNotEmpty() || timedTodayTasks.isNotEmpty()
     }
 
     data class Error(val message: String) : TodayUiState
@@ -49,6 +66,7 @@ sealed interface TodayUiEffect {
     data object TaskCreatedNoDate : TodayUiEffect
     data object TaskUpdated : TodayUiEffect
     data object TaskCompleted : TodayUiEffect
+    data object AllTodayCompleted : TodayUiEffect
     data object TaskReopened : TodayUiEffect
     data class TaskDeleted(val taskTitle: String) : TodayUiEffect
     data object TaskRestored : TodayUiEffect
@@ -92,18 +110,62 @@ class TodayViewModel(
             val greeting = CalmDateUtils.greetingPeriod(now)
 
             combine(
-                taskRepository.observeTodayTasks(todayIso),
+                taskRepository.observeAllTasks(),
                 taskListRepository.observeAllLists()
-            ) { tasks, lists ->
-                val active = tasks.filter { !it.completed }
-                val completed = tasks.filter { it.completed }
+            ) { allTasks, lists ->
+                val listsById = lists.associateBy { it.id }
+
+                val todayScopeTasks = allTasks.filter { task ->
+                    task.dueDate == todayIso ||
+                        (!task.completed && task.dueDate != null && task.dueDate < todayIso)
+                }
+                val active = todayScopeTasks
+                    .filter { !it.completed }
+                    .sortedWith(
+                        compareBy<Task> { it.dueDate ?: "9999-99-99" }
+                            .thenBy { it.dueTime == null }
+                            .thenBy { it.dueTime ?: "99:99" }
+                            .thenByDescending { it.priority.sortWeight }
+                    )
+                val completed = todayScopeTasks.filter { it.completed }
+
+                val explicitInProgress = allTasks
+                    .filter { !it.completed && it.status == TaskStatus.IN_PROGRESS }
+                    .sortedWith(compareByDescending<Task> { it.priority.sortWeight }.thenByDescending { it.updatedAt })
+                val carouselTasks = if (explicitInProgress.isNotEmpty()) {
+                    explicitInProgress
+                } else {
+                    active.take(6)
+                }
+
+                val overdue = allTasks.filter { !it.completed && CalmDateUtils.isOverdue(it.dueDate, todayIso) }
+                val timedToday = active
+                    .filter { it.dueDate == todayIso && !it.dueTime.isNullOrBlank() }
+                    .sortedBy { it.dueTime }
+
+                val tasksByList = allTasks.groupBy { it.listId }
+                val groupSummaries = lists.map { list ->
+                    val listTasks = tasksByList[list.id].orEmpty()
+                    HomeGroupSummary(
+                        list = list,
+                        totalTasks = listTasks.size,
+                        completedTasks = listTasks.count { it.completed }
+                    )
+                }
+
                 TodayUiState.Ready(
                     todayIso = todayIso,
                     formattedDate = formattedDate,
                     greetingPeriod = greeting,
                     activeTasks = active,
                     completedTasks = completed,
+                    inProgressTasks = carouselTasks,
+                    hasExplicitInProgress = explicitInProgress.isNotEmpty(),
+                    overdueTasks = overdue,
+                    timedTodayTasks = timedToday,
+                    groupSummaries = groupSummaries,
                     lists = lists,
+                    listsById = listsById,
                     listNamesById = lists.associate { it.id to it.name }
                 )
             }
@@ -142,7 +204,8 @@ class TodayViewModel(
                         priority = result.priority,
                         listId = result.listId,
                         createdAt = now,
-                        updatedAt = now
+                        updatedAt = now,
+                        status = TaskStatus.TODO
                     )
                 }
 
@@ -172,14 +235,20 @@ class TodayViewModel(
     fun toggleTaskCompletion(task: Task, completed: Boolean) {
         viewModelScope.launch {
             runCatching {
-                taskRepository.setTaskCompleted(
+                val previousState = _uiState.value as? TodayUiState.Ready
+                val nextStatus = if (completed) TaskStatus.DONE else TaskStatus.TODO
+                taskRepository.setTaskStatus(
                     taskId = task.id,
-                    completed = completed,
+                    status = nextStatus,
                     timestamp = clockMillisProvider()
                 )
-                _effects.send(
-                    if (completed) TodayUiEffect.TaskCompleted else TodayUiEffect.TaskReopened
-                )
+                if (completed && previousState != null && previousState.activeTasks.size == 1 && previousState.activeTasks.first().id == task.id) {
+                    _effects.send(TodayUiEffect.AllTodayCompleted)
+                } else {
+                    _effects.send(
+                        if (completed) TodayUiEffect.TaskCompleted else TodayUiEffect.TaskReopened
+                    )
+                }
             }.onFailure {
                 _effects.send(TodayUiEffect.ActionError)
             }

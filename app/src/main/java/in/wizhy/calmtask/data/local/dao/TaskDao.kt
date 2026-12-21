@@ -66,6 +66,25 @@ interface TaskDao {
         """
         UPDATE tasks
         SET completed = :completed,
+            status = :status,
+            completedAt = :completedAt,
+            updatedAt = :updatedAt
+        WHERE id = :taskId
+        """
+    )
+    suspend fun updateTaskStatus(
+        taskId: String,
+        status: String,
+        completed: Boolean,
+        completedAt: Long?,
+        updatedAt: Long
+    )
+
+    @Query(
+        """
+        UPDATE tasks
+        SET completed = :completed,
+            status = CASE WHEN :completed = 1 THEN 'DONE' ELSE 'TODO' END,
             completedAt = :completedAt,
             updatedAt = :updatedAt
         WHERE id = :taskId

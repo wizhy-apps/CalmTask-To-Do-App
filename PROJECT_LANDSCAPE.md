@@ -12,14 +12,15 @@
 | **GitHub Repository** | `https://github.com/wizhy-apps/CalmTask-To-Do-App` |
 | **Active Branch** | `main` |
 | **Version / SDKs** | `1.0` • `minSdk = 24`, `compileSdk = 36`, `targetSdk = 36` |
-| **Status** | Cloned (Ready for Review / Build) |
+| **Status** | UI/UX Redesign Complete (Figma-inspired pastel aurora, 3-state status, haptics, WebP Concept 4 icon) |
 
 ---
 
 ## 2. App-Specific Rules & Branding
 - **Project Rules:** Also respect app-specific UX/task guidelines in `docs/PROJECT_RULES.md`.
 - **Package Note:** Renamed from `com.aistudio.calmtask.lvqpxn` / `com.example` → `in.wizhy.calmtask` (2026-12-20).
-- **Launcher Icon / Logo:** Follows the global WebP 12-asset rule in `PROJECT_COMMON_RULES.md`. Keep app-specific branding in `docs/DESIGN_SYSTEM.md`.
+- **Launcher Icon / Logo:** **Concept 4 (Soft Aurora Ribbon Check)** — follows the global WebP 12-asset rule (+ adaptive/monochrome XMLs, 18 total WebP assets = `83.3 KB`). Keep app-specific branding in `docs/DESIGN_SYSTEM.md`.
+- **Database Schema:** Room `v2` (`MIGRATION_1_2` additive: `tasks.status`, `task_lists.{description,startDate,endDate,logoPath}`).
 
 ---
 
@@ -31,7 +32,7 @@ Source root: `app/src/main/java/in/wizhy/calmtask/`
 | `di/` | Dependency injection |
 | `data/` | `local/`, `repository/` (tasks, persistence) |
 | `domain/` | `model/`, `util/` (task models & helpers) |
-| `ui/` | `components/`, screens, theme |
+| `ui/` | `components/`, `haptics/`, `navigation/`, `screens/`, `theme/` (aurora canvas, curved notched bar, onboarding, daily digest) |
 
 ---
 

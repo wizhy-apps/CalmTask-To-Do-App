@@ -1,7 +1,9 @@
 package `in`.wizhy.calmtask.ui.screens.settings
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +34,8 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -54,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -66,9 +71,13 @@ import `in`.wizhy.calmtask.R
 import `in`.wizhy.calmtask.domain.model.StartOfWeek
 import `in`.wizhy.calmtask.domain.model.TaskList
 import `in`.wizhy.calmtask.domain.model.ThemeMode
+import `in`.wizhy.calmtask.ui.components.CalmAvatar
+import `in`.wizhy.calmtask.ui.components.CalmAvatars
 import `in`.wizhy.calmtask.ui.components.CalmBottomSheet
 import `in`.wizhy.calmtask.ui.components.CalmCard
 import `in`.wizhy.calmtask.ui.components.CalmPrimaryButton
+import `in`.wizhy.calmtask.ui.components.CalmTextButton
+import `in`.wizhy.calmtask.ui.components.CalmTextField
 import `in`.wizhy.calmtask.ui.components.CalmThemeModeSelector
 import `in`.wizhy.calmtask.ui.components.CalmTopBar
 import `in`.wizhy.calmtask.ui.theme.CalmBorder
@@ -91,15 +100,19 @@ fun SettingsScreen(
     activeThemeMode: ThemeMode,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onReplayOnboarding: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val colors = CalmTaskTheme.colors
+    val haptics = CalmTaskTheme.haptics
 
     var showDefaultListSheet by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
+    var showAvatarSheet by remember { mutableStateOf(false) }
+    var showNameDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -142,6 +155,16 @@ fun SettingsScreen(
                     }
                     onShowMessage(context.getString(msgRes))
                 }
+                SettingsUiEffect.ProfileUpdated ->
+                    onShowMessage(context.getString(R.string.profile_updated_feedback))
+                is SettingsUiEffect.HapticsUpdated -> {
+                    val msgRes = if (effect.enabled) {
+                        R.string.feedback_haptics_on
+                    } else {
+                        R.string.feedback_haptics_off
+                    }
+                    onShowMessage(context.getString(msgRes))
+                }
             }
         }
     }
@@ -152,8 +175,9 @@ fun SettingsScreen(
             .testTag("screen_settings")
     ) {
         CalmTopBar(
-            title = stringResource(R.string.nav_settings),
-            subtitle = stringResource(R.string.settings_subtitle)
+            title = stringResource(R.string.nav_profile),
+            subtitle = stringResource(R.string.settings_subtitle),
+            containerColor = Color.Transparent
         )
 
         LazyColumn(
@@ -164,10 +188,58 @@ fun SettingsScreen(
                 start = CalmSpacing.lg,
                 end = CalmSpacing.lg,
                 top = CalmSpacing.xs,
-                bottom = 32.dp
+                bottom = 112.dp
             ),
             verticalArrangement = Arrangement.spacedBy(CalmSpacing.md)
         ) {
+            // 0. Profile Card (Avatar + Editable Local Display Name)
+            item(key = "section_profile") {
+                CalmCard(
+                    modifier = Modifier.testTag("settings_section_profile")
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CalmAvatar(
+                            avatarKey = uiState.preferences.avatarKey,
+                            size = 64.dp,
+                            modifier = Modifier
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .clickable(role = Role.Button) {
+                                    haptics.tick()
+                                    showAvatarSheet = true
+                                }
+                                .testTag("profile_avatar_button")
+                        )
+                        Spacer(modifier = Modifier.width(CalmSpacing.md))
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable(role = Role.Button) {
+                                    haptics.tick()
+                                    showNameDialog = true
+                                }
+                                .testTag("profile_name_button")
+                        ) {
+                            Text(
+                                text = uiState.preferences.displayName.ifBlank { stringResource(R.string.app_name) },
+                                style = MaterialTheme.typography.titleLarge,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.profile_change_avatar),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.primary
+                            )
+                        }
+                    }
+                }
+            }
+
             // 1. Appearance Section
             item(key = "section_appearance") {
                 CalmCard(
@@ -351,6 +423,61 @@ fun SettingsScreen(
                             modifier = Modifier.testTag("settings_confirm_delete_switch")
                         )
                     }
+
+                    SettingsDivider()
+
+                    // Haptic Feedback toggle
+                    val hapticsOn = uiState.preferences.hapticsEnabled
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = CalmDimensions.minTouchTarget)
+                            .clip(RoundedCornerShape(CalmRadius.sm))
+                            .toggleable(
+                                value = hapticsOn,
+                                role = Role.Switch,
+                                onValueChange = { enabled ->
+                                    if (enabled) haptics.confirm()
+                                    viewModel.setHapticsEnabled(enabled)
+                                }
+                            )
+                            .padding(vertical = CalmSpacing.xs)
+                            .testTag("settings_haptics_row"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SettingsIconBadge(
+                            icon = Icons.Rounded.Vibration,
+                            containerColor = colors.primaryContainer,
+                            tint = colors.primary
+                        )
+                        Spacer(modifier = Modifier.width(CalmSpacing.sm))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_haptics_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_haptics_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(CalmSpacing.sm))
+                        Switch(
+                            checked = hapticsOn,
+                            onCheckedChange = null,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onPrimary,
+                                checkedTrackColor = colors.primary,
+                                checkedBorderColor = colors.primary,
+                                uncheckedThumbColor = colors.textSecondary,
+                                uncheckedTrackColor = colors.surfaceSubtle,
+                                uncheckedBorderColor = colors.border
+                            ),
+                            modifier = Modifier.testTag("settings_haptics_switch")
+                        )
+                    }
                 }
             }
 
@@ -376,20 +503,13 @@ fun SettingsScreen(
                             .testTag("settings_about_identity"),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
+                        Image(
+                            painter = painterResource(R.drawable.img_brand_logo),
+                            contentDescription = null,
                             modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(CalmRadius.md))
-                                .background(colors.primary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.TaskAlt,
-                                contentDescription = null,
-                                tint = colors.onPrimary,
-                                modifier = Modifier.size(CalmIconSize.md)
-                            )
-                        }
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(CalmRadius.sm))
+                        )
                         Spacer(modifier = Modifier.width(CalmSpacing.md))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -420,6 +540,21 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.settings_about_subtitle),
                         onClick = { showAboutDialog = true },
                         modifier = Modifier.testTag("settings_about_row")
+                    )
+
+                    SettingsDivider()
+
+                    SettingsNavigationRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        iconContainer = colors.primaryContainer,
+                        iconTint = colors.primary,
+                        title = stringResource(R.string.settings_replay_tour_title),
+                        subtitle = stringResource(R.string.settings_replay_tour_subtitle),
+                        onClick = {
+                            haptics.press()
+                            onReplayOnboarding()
+                        },
+                        modifier = Modifier.testTag("settings_replay_tour_row")
                     )
 
                     SettingsDivider()
@@ -467,6 +602,120 @@ fun SettingsScreen(
             testTag = "settings_privacy_dialog"
         )
     }
+
+    if (showAvatarSheet) {
+        AvatarPickerSheet(
+            selectedAvatarKey = uiState.preferences.avatarKey,
+            onSelectAvatar = { key ->
+                haptics.tick()
+                viewModel.setAvatarKey(key)
+                showAvatarSheet = false
+            },
+            onDismiss = { showAvatarSheet = false }
+        )
+    }
+
+    if (showNameDialog) {
+        DisplayNameDialog(
+            currentName = uiState.preferences.displayName,
+            onSave = { nextName ->
+                haptics.confirm()
+                viewModel.setDisplayName(nextName)
+                showNameDialog = false
+            },
+            onDismiss = { showNameDialog = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AvatarPickerSheet(
+    selectedAvatarKey: String,
+    onSelectAvatar: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = CalmTaskTheme.colors
+    CalmBottomSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.profile_avatar_sheet_title),
+        modifier = Modifier.testTag("avatar_picker_sheet")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = CalmSpacing.sm),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            CalmAvatars.options.forEach { option ->
+                val isSelected = selectedAvatarKey == option.key
+                Box(
+                    modifier = Modifier
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .border(
+                            width = if (isSelected) 3.dp else 1.dp,
+                            color = if (isSelected) colors.primary else colors.border,
+                            shape = androidx.compose.foundation.shape.CircleShape
+                        )
+                        .clickable(role = Role.RadioButton) { onSelectAvatar(option.key) }
+                        .padding(3.dp)
+                        .testTag("avatar_option_${option.key}")
+                ) {
+                    CalmAvatar(
+                        avatarKey = option.key,
+                        size = 58.dp,
+                        showRing = false,
+                        contentDescription = option.label
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DisplayNameDialog(
+    currentName: String,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = CalmTaskTheme.colors
+    var name by remember { mutableStateOf(currentName) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(CalmRadius.xl),
+        containerColor = colors.surfaceElevated,
+        tonalElevation = CalmElevation.none,
+        title = {
+            Text(
+                text = stringResource(R.string.profile_edit_name_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary
+            )
+        },
+        text = {
+            CalmTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = stringResource(R.string.profile_name_label),
+                placeholder = stringResource(R.string.profile_name_placeholder),
+                fieldTestTag = "profile_name_input"
+            )
+        },
+        confirmButton = {
+            CalmPrimaryButton(
+                text = stringResource(R.string.action_save),
+                onClick = { onSave(name) }
+            )
+        },
+        dismissButton = {
+            CalmTextButton(
+                text = stringResource(R.string.action_cancel),
+                onClick = onDismiss,
+                contentColor = colors.textSecondary
+            )
+        }
+    )
 }
 
 @Composable

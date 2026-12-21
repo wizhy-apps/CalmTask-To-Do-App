@@ -64,8 +64,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import `in`.wizhy.calmtask.R
 import `in`.wizhy.calmtask.domain.model.Priority
 import `in`.wizhy.calmtask.domain.model.Task
+import `in`.wizhy.calmtask.domain.model.TaskStatus
 import `in`.wizhy.calmtask.domain.util.CalmDateUtils
 import `in`.wizhy.calmtask.ui.components.CalmCard
+import `in`.wizhy.calmtask.ui.components.CalmCategoryBadge
 import `in`.wizhy.calmtask.ui.components.CalmConfirmDialog
 import `in`.wizhy.calmtask.ui.components.CalmDestructiveButton
 import `in`.wizhy.calmtask.ui.components.CalmElevatedCard
@@ -74,6 +76,7 @@ import `in`.wizhy.calmtask.ui.components.CalmErrorState
 import `in`.wizhy.calmtask.ui.components.CalmLoadingState
 import `in`.wizhy.calmtask.ui.components.CalmPrimaryButton
 import `in`.wizhy.calmtask.ui.components.CalmPriorityBadge
+import `in`.wizhy.calmtask.ui.components.CalmStatusPill
 import `in`.wizhy.calmtask.ui.components.CalmTaskCheckbox
 import `in`.wizhy.calmtask.ui.components.CalmTonalButton
 import `in`.wizhy.calmtask.ui.components.CalmTopBar
@@ -136,6 +139,7 @@ fun TaskDetailScreen(
         CalmTopBar(
             title = stringResource(R.string.task_detail_title),
             onNavigateBack = onNavigateBack,
+            containerColor = Color.Transparent,
             actions = {
                 if (readyState != null) {
                     IconButton(
@@ -194,6 +198,7 @@ fun TaskDetailScreen(
                 TaskDetailContent(
                     state = state,
                     onToggleComplete = viewModel::toggleCompletion,
+                    onSelectStatus = viewModel::setStatus,
                     onEdit = { showEditSheet = true },
                     onRequestDelete = {
                         if (confirmBeforeDelete) {
@@ -242,6 +247,7 @@ fun TaskDetailScreen(
 private fun TaskDetailContent(
     state: TaskDetailUiState.Ready,
     onToggleComplete: () -> Unit,
+    onSelectStatus: (TaskStatus) -> Unit,
     onEdit: () -> Unit,
     onRequestDelete: () -> Unit
 ) {
@@ -467,19 +473,72 @@ private fun TaskDetailContent(
             DetailDivider()
 
             // List
-            val listIcon = state.list?.let { CalmListStyle.resolveIcon(it.iconKey) } ?: Icons.Rounded.Inbox
-            val listAccent = state.list?.let { CalmListStyle.resolveAccentContainer(it.accentKey) }
-                ?: colors.surfaceSubtle
             val listLabel = state.list?.name ?: stringResource(R.string.list_unassigned_name)
-            DetailMetadataRow(
-                icon = listIcon,
-                iconContainer = listAccent,
-                iconTint = colors.textPrimary,
-                label = stringResource(R.string.task_detail_label_list),
-                value = listLabel,
-                valueColor = if (state.list == null) colors.textMuted else colors.textPrimary,
-                modifier = Modifier.testTag("task_detail_row_list")
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = CalmSpacing.xs)
+                    .testTag("task_detail_row_list"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CalmCategoryBadge(
+                    iconKey = state.list?.iconKey ?: "folder",
+                    accentKey = state.list?.accentKey ?: "lavender",
+                    logoPath = state.list?.logoPath,
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                    cornerRadius = CalmRadius.sm
+                )
+                Spacer(modifier = Modifier.width(CalmSpacing.sm))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.task_detail_label_list),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = listLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (state.list == null) colors.textMuted else colors.textPrimary
+                    )
+                }
+            }
+        }
+
+        // 2b. Interactive 3-State Status Switcher (To-do · In Progress · Done)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("task_detail_status_switcher"),
+            horizontalArrangement = Arrangement.spacedBy(CalmSpacing.xs)
+        ) {
+            TaskStatus.entries.forEach { option ->
+                val isSelected = task.status == option
+                Surface(
+                    shape = RoundedCornerShape(CalmRadius.md),
+                    color = if (isSelected) colors.surface else colors.surfaceSubtle.copy(alpha = 0.45f),
+                    border = if (isSelected) {
+                        androidx.compose.foundation.BorderStroke(CalmBorder.focused, colors.primary)
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = CalmSpacing.xxs),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CalmStatusPill(
+                            status = option,
+                            onClick = { onSelectStatus(option) },
+                            modifier = Modifier.testTag("task_detail_status_option_${option.name.lowercase()}")
+                        )
+                    }
+                }
+            }
         }
 
         // 3. Primary Action Bar (Complete/Reopen, Edit, Delete)

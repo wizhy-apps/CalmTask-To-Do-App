@@ -6,8 +6,8 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * Semantic color tokens for CalmTask.
- * Ensures both Light and Dark themes are intentionally crafted with strong surface hierarchy
- * and WCAG AA readability.
+ * Preserves strong surface hierarchy, vibrant royal-violet branding, dreamy pastel aurora washes,
+ * status pill pairs, and WCAG AA (>= 4.5:1) readability in both Light and Dark themes.
  */
 @Immutable
 data class CalmTaskColors(
@@ -15,15 +15,21 @@ data class CalmTaskColors(
     val surface: Color,
     val surfaceElevated: Color,
     val surfaceSubtle: Color,
+    val navBarContainer: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val textMuted: Color,
     val textMutedDecorative: Color,
     val primary: Color,
     val onPrimary: Color,
+    val primaryContainer: Color,
+    val primaryInk: Color,
+    val heroCardContainer: Color,
+    val heroCardOnContainer: Color,
     val accent: Color,
     val onAccent: Color,
     val success: Color,
+    val successAccent: Color,
     val successForeground: Color,
     val highlight: Color,
     val highlightForeground: Color,
@@ -32,6 +38,21 @@ data class CalmTaskColors(
     val dangerContainer: Color,
     val border: Color,
     val divider: Color,
+    // 3-State Task Status Pills
+    val statusTodoBg: Color,
+    val statusTodoInk: Color,
+    val statusTodoAccent: Color,
+    val statusInProgressBg: Color,
+    val statusInProgressInk: Color,
+    val statusInProgressAccent: Color,
+    val statusDoneBg: Color,
+    val statusDoneInk: Color,
+    val statusDoneAccent: Color,
+    // Ambient Aurora Washes
+    val auroraMint: Color,
+    val auroraYellow: Color,
+    val auroraSky: Color,
+    val auroraLavender: Color,
     val isDark: Boolean
 )
 
@@ -40,15 +61,21 @@ val LightCalmTaskColors = CalmTaskColors(
     surface = CalmPalette.LightSurface,
     surfaceElevated = CalmPalette.LightSurfaceElevated,
     surfaceSubtle = CalmPalette.LightSurfaceSubtle,
+    navBarContainer = CalmPalette.LightNavBarContainer,
     textPrimary = CalmPalette.LightTextPrimary,
     textSecondary = CalmPalette.LightTextSecondary,
     textMuted = CalmPalette.LightTextMuted,
     textMutedDecorative = CalmPalette.LightTextMutedDecorative,
     primary = CalmPalette.LightPrimary,
     onPrimary = CalmPalette.LightOnPrimary,
+    primaryContainer = CalmPalette.LightPrimaryContainer,
+    primaryInk = CalmPalette.LightPrimaryInk,
+    heroCardContainer = CalmPalette.LightHeroCardContainer,
+    heroCardOnContainer = CalmPalette.LightHeroCardOnContainer,
     accent = CalmPalette.LightAccent,
     onAccent = CalmPalette.LightOnAccent,
     success = CalmPalette.LightSuccess,
+    successAccent = CalmPalette.LightSuccessAccent,
     successForeground = CalmPalette.LightSuccessForeground,
     highlight = CalmPalette.LightHighlight,
     highlightForeground = CalmPalette.LightHighlightForeground,
@@ -57,6 +84,19 @@ val LightCalmTaskColors = CalmTaskColors(
     dangerContainer = CalmPalette.LightDangerContainer,
     border = CalmPalette.LightBorder,
     divider = CalmPalette.LightDivider,
+    statusTodoBg = CalmPalette.LightStatusTodoBg,
+    statusTodoInk = CalmPalette.LightStatusTodoInk,
+    statusTodoAccent = CalmPalette.LightStatusTodoAccent,
+    statusInProgressBg = CalmPalette.LightStatusInProgressBg,
+    statusInProgressInk = CalmPalette.LightStatusInProgressInk,
+    statusInProgressAccent = CalmPalette.LightStatusInProgressAccent,
+    statusDoneBg = CalmPalette.LightStatusDoneBg,
+    statusDoneInk = CalmPalette.LightStatusDoneInk,
+    statusDoneAccent = CalmPalette.LightStatusDoneAccent,
+    auroraMint = CalmPalette.LightAuroraMint,
+    auroraYellow = CalmPalette.LightAuroraYellow,
+    auroraSky = CalmPalette.LightAuroraSky,
+    auroraLavender = CalmPalette.LightAuroraLavender,
     isDark = false
 )
 
@@ -65,15 +105,21 @@ val DarkCalmTaskColors = CalmTaskColors(
     surface = CalmPalette.DarkSurface,
     surfaceElevated = CalmPalette.DarkSurfaceElevated,
     surfaceSubtle = CalmPalette.DarkSurfaceSubtle,
+    navBarContainer = CalmPalette.DarkNavBarContainer,
     textPrimary = CalmPalette.DarkTextPrimary,
     textSecondary = CalmPalette.DarkTextSecondary,
     textMuted = CalmPalette.DarkTextMuted,
     textMutedDecorative = CalmPalette.DarkTextMutedDecorative,
     primary = CalmPalette.DarkPrimary,
     onPrimary = CalmPalette.DarkOnPrimary,
+    primaryContainer = CalmPalette.DarkPrimaryContainer,
+    primaryInk = CalmPalette.DarkPrimaryInk,
+    heroCardContainer = CalmPalette.DarkHeroCardContainer,
+    heroCardOnContainer = CalmPalette.DarkHeroCardOnContainer,
     accent = CalmPalette.DarkAccent,
     onAccent = CalmPalette.DarkOnAccent,
     success = CalmPalette.DarkSuccess,
+    successAccent = CalmPalette.DarkSuccessAccent,
     successForeground = CalmPalette.DarkSuccessForeground,
     highlight = CalmPalette.DarkHighlight,
     highlightForeground = CalmPalette.DarkHighlightForeground,
@@ -82,6 +128,19 @@ val DarkCalmTaskColors = CalmTaskColors(
     dangerContainer = CalmPalette.DarkDangerContainer,
     border = CalmPalette.DarkBorder,
     divider = CalmPalette.DarkDivider,
+    statusTodoBg = CalmPalette.DarkStatusTodoBg,
+    statusTodoInk = CalmPalette.DarkStatusTodoInk,
+    statusTodoAccent = CalmPalette.DarkStatusTodoAccent,
+    statusInProgressBg = CalmPalette.DarkStatusInProgressBg,
+    statusInProgressInk = CalmPalette.DarkStatusInProgressInk,
+    statusInProgressAccent = CalmPalette.DarkStatusInProgressAccent,
+    statusDoneBg = CalmPalette.DarkStatusDoneBg,
+    statusDoneInk = CalmPalette.DarkStatusDoneInk,
+    statusDoneAccent = CalmPalette.DarkStatusDoneAccent,
+    auroraMint = CalmPalette.DarkAuroraMint,
+    auroraYellow = CalmPalette.DarkAuroraYellow,
+    auroraSky = CalmPalette.DarkAuroraSky,
+    auroraLavender = CalmPalette.DarkAuroraLavender,
     isDark = true
 )
 

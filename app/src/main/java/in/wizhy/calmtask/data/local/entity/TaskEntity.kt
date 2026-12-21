@@ -1,11 +1,13 @@
 package `in`.wizhy.calmtask.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import `in`.wizhy.calmtask.domain.model.Priority
 import `in`.wizhy.calmtask.domain.model.Task
+import `in`.wizhy.calmtask.domain.model.TaskStatus
 
 @Entity(
     tableName = "tasks",
@@ -35,33 +37,40 @@ data class TaskEntity(
     val priorityWeight: Int,
     val listId: String?,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    @ColumnInfo(defaultValue = "TODO")
+    val status: String = TaskStatus.TODO.storageKey
 )
 
-fun TaskEntity.toDomain(): Task = Task(
-    id = id,
-    title = title,
-    description = description,
-    completed = completed,
-    completedAt = completedAt,
-    dueDate = dueDate,
-    dueTime = dueTime,
-    priority = Priority.fromSortWeight(priorityWeight),
-    listId = listId,
-    createdAt = createdAt,
-    updatedAt = updatedAt
-)
+fun TaskEntity.toDomain(): Task {
+    val resolvedStatus = TaskStatus.fromStorageKey(status, fallbackCompleted = completed)
+    return Task(
+        id = id,
+        title = title,
+        description = description,
+        completed = resolvedStatus.isDone,
+        completedAt = completedAt,
+        dueDate = dueDate,
+        dueTime = dueTime,
+        priority = Priority.fromSortWeight(priorityWeight),
+        listId = listId,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+        status = resolvedStatus
+    )
+}
 
 fun Task.toEntity(): TaskEntity = TaskEntity(
     id = id,
     title = title,
     description = description,
-    completed = completed,
-    completedAt = completedAt,
+    completed = status.isDone,
+    completedAt = if (status.isDone) (completedAt ?: updatedAt) else null,
     dueDate = dueDate,
     dueTime = dueTime,
     priorityWeight = priority.sortWeight,
     listId = listId,
     createdAt = createdAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    status = status.storageKey
 )

@@ -4,7 +4,10 @@ package `in`.wizhy.calmtask.ui.navigation
  * Centralized Navigation Compose route constants for CalmTask.
  */
 object CalmTaskRoutes {
-    // Primary 5 top-level destinations
+    // Onboarding (first launch only)
+    const val ONBOARDING = "onboarding"
+
+    // Primary 4 top-level destinations (+ elevated center '+' FAB)
     const val TODAY = "today"
     const val UPCOMING = "upcoming"
     const val LISTS = "lists"
@@ -22,5 +25,5 @@ object CalmTaskRoutes {
     fun listDetailRoute(listId: String): String = "lists/$listId"
     fun taskDetailRoute(taskId: String): String = "task/$taskId"
 
-    val topLevelRoutes: Set<String> = setOf(TODAY, UPCOMING, LISTS, COMPLETED, SETTINGS)
+    val topLevelRoutes: Set<String> = setOf(TODAY, UPCOMING, COMPLETED, SETTINGS)
 }

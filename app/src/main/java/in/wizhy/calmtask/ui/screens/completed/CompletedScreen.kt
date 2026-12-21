@@ -57,7 +57,7 @@ import `in`.wizhy.calmtask.ui.components.CalmErrorState
 import `in`.wizhy.calmtask.ui.components.CalmFilterChip
 import `in`.wizhy.calmtask.ui.components.CalmLoadingState
 import `in`.wizhy.calmtask.ui.components.CalmSearchField
-import `in`.wizhy.calmtask.ui.components.CalmTaskItemWithActions
+import `in`.wizhy.calmtask.ui.components.CalmSwipeableTaskCard
 import `in`.wizhy.calmtask.ui.components.CalmTextButton
 import `in`.wizhy.calmtask.ui.components.CalmTopBar
 import `in`.wizhy.calmtask.ui.navigation.CalmTaskRoutes
@@ -133,7 +133,8 @@ fun CompletedScreen(
 
         CalmTopBar(
             title = stringResource(R.string.nav_completed),
-            subtitle = subtitle
+            subtitle = subtitle,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent
         )
 
         when (val state = uiState) {
@@ -206,6 +207,14 @@ fun CompletedScreen(
                             modifier = Modifier.testTag("filter_status_active")
                         )
                     }
+                    item(key = "status_in_progress") {
+                        CalmFilterChip(
+                            label = stringResource(R.string.status_in_progress),
+                            selected = filterState.status == TaskStatusFilter.IN_PROGRESS,
+                            onClick = { viewModel.onSelectStatus(TaskStatusFilter.IN_PROGRESS) },
+                            modifier = Modifier.testTag("filter_status_in_progress")
+                        )
+                    }
                     item(key = "filter_sheet_trigger") {
                         val filterCount = filterState.secondaryFilterCount
                         CalmFilterChip(
@@ -270,6 +279,7 @@ fun CompletedScreen(
                     state.isShowingDefaultEmptyCompleted -> {
                         CalmEmptyState(
                             icon = Icons.Rounded.TaskAlt,
+                            illustrationRes = R.drawable.img_empty_completed,
                             title = stringResource(R.string.completed_empty_title),
                             description = stringResource(R.string.completed_empty_desc),
                             modifier = Modifier
@@ -281,6 +291,7 @@ fun CompletedScreen(
                     state.isNoSearchOrFilterResults -> {
                         CalmEmptyState(
                             icon = Icons.Rounded.SearchOff,
+                            illustrationRes = R.drawable.img_empty_search,
                             title = stringResource(R.string.completed_no_results_title),
                             description = stringResource(R.string.completed_no_results_desc),
                             actionLabel = stringResource(R.string.action_clear_filters),
@@ -300,7 +311,7 @@ fun CompletedScreen(
                                 start = CalmSpacing.lg,
                                 end = CalmSpacing.lg,
                                 top = CalmSpacing.xs,
-                                bottom = 32.dp
+                                bottom = 112.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(CalmSpacing.sm)
                         ) {
@@ -308,25 +319,22 @@ fun CompletedScreen(
                                 items = state.filteredTasks,
                                 key = { it.id }
                             ) { task ->
-                                CalmTaskItemWithActions(
+                                CalmSwipeableTaskCard(
                                     task = task,
                                     todayIso = state.todayIso,
-                                    listName = task.listId?.let { state.listNamesById[it] },
+                                    taskList = task.listId?.let { state.listsById[it] },
+                                    onCycleStatus = { viewModel.cycleTaskStatus(task) },
                                     onToggleComplete = { checked ->
                                         viewModel.toggleTaskCompletion(task, checked)
                                     },
-                                    onRestore = {
-                                        viewModel.toggleTaskCompletion(task, false)
-                                    },
-                                    onClick = { onOpenTaskDetail(task.id) },
-                                    onEdit = { editingTask = task },
                                     onRequestDelete = {
                                         if (confirmBeforeDelete) {
                                             deletingTask = task
                                         } else {
                                             viewModel.deleteTask(task)
                                         }
-                                    }
+                                    },
+                                    onClick = { onOpenTaskDetail(task.id) }
                                 )
                             }
                         }

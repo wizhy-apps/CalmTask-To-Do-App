@@ -22,11 +22,14 @@ class MainActivity : ComponentActivity() {
             val themeViewModel: ThemeViewModel = viewModel(
                 factory = ThemeViewModel.factory(appContainer.settingsRepository)
             )
-            val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
+            val userPreferences by themeViewModel.userPreferences.collectAsStateWithLifecycle()
 
-            CalmTaskTheme(themeMode = themeMode) {
+            CalmTaskTheme(
+                themeMode = userPreferences.themeMode,
+                hapticsEnabled = userPreferences.hapticsEnabled
+            ) {
                 CalmTaskApp(
-                    themeMode = themeMode,
+                    themeMode = userPreferences.themeMode,
                     onSelectThemeMode = themeViewModel::setThemeMode,
                     taskRepository = appContainer.taskRepository,
                     taskListRepository = appContainer.taskListRepository,
