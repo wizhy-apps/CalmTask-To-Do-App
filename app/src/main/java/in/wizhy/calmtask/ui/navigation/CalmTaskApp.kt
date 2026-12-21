@@ -65,6 +65,8 @@ import `in`.wizhy.calmtask.ui.screens.lists.ListsScreen
 import `in`.wizhy.calmtask.ui.screens.lists.ListsViewModel
 import `in`.wizhy.calmtask.ui.screens.onboarding.OnboardingScreen
 import `in`.wizhy.calmtask.ui.screens.settings.SettingsScreen
+import `in`.wizhy.calmtask.ui.screens.trash.TrashScreen
+import `in`.wizhy.calmtask.ui.screens.trash.TrashViewModel
 import `in`.wizhy.calmtask.ui.screens.settings.SettingsViewModel
 import `in`.wizhy.calmtask.ui.screens.taskdetail.TaskDetailScreen
 import `in`.wizhy.calmtask.ui.screens.taskdetail.TaskDetailViewModel
@@ -111,6 +113,12 @@ fun CalmTaskApp(
     var showQuickAddGroup by remember { mutableStateOf(false) }
     val allLists by taskListRepository.observeAllLists()
         .collectAsStateWithLifecycle(initialValue = emptyList<TaskList>())
+    val trashCount by taskRepository.observeTrashCount()
+        .collectAsStateWithLifecycle(initialValue = 0)
+
+    androidx.compose.runtime.LaunchedEffect(taskRepository) {
+        runCatching { taskRepository.purgeExpiredTrash() }
+    }
 
     val navigateToTopDestination: (CalmTopDestination) -> Unit = { destination ->
         val activeSnackbar = snackbarHostState.currentSnackbarData
@@ -429,11 +437,36 @@ fun CalmTaskApp(
                                 activeThemeMode = themeMode,
                                 onSelectThemeMode = onSelectThemeMode,
                                 onShowMessage = showMessage,
+                                trashCount = trashCount,
+                                onOpenTrash = {
+                                    navController.navigate(CalmTaskRoutes.TRASH) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onReplayOnboarding = {
                                     navController.navigate(CalmTaskRoutes.ONBOARDING) {
                                         launchSingleTop = true
                                     }
                                 }
+                            )
+                        }
+                        composable(
+                            route = CalmTaskRoutes.TRASH,
+                            enterTransition = { detailEnterTransition },
+                            exitTransition = { detailExitTransition },
+                            popEnterTransition = { detailPopEnterTransition },
+                            popExitTransition = { detailPopExitTransition }
+                        ) {
+                            val trashViewModel: TrashViewModel = viewModel(
+                                factory = TrashViewModel.factory(
+                                    taskRepository = taskRepository,
+                                    taskListRepository = taskListRepository
+                                )
+                            )
+                            TrashScreen(
+                                viewModel = trashViewModel,
+                                onNavigateBack = { navController.popBackStack() },
+                                onShowMessage = showMessage
                             )
                         }
                         }

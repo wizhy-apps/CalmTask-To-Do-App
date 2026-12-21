@@ -12,8 +12,9 @@ interface TaskDao {
     @Query(
         """
         SELECT * FROM tasks
-        WHERE dueDate = :todayIso
-           OR (dueDate IS NOT NULL AND dueDate < :todayIso AND completed = 0)
+        WHERE deletedAt IS NULL
+          AND (dueDate = :todayIso
+               OR (dueDate IS NOT NULL AND dueDate < :todayIso AND completed = 0))
         ORDER BY completed ASC,
                  dueDate ASC,
                  CASE WHEN dueTime IS NULL THEN 1 ELSE 0 END ASC,
@@ -24,13 +25,19 @@ interface TaskDao {
     )
     fun observeTodayTasks(todayIso: String): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks ORDER BY createdAt DESC")
+    @Query("SELECT * FROM tasks WHERE deletedAt IS NULL ORDER BY createdAt DESC")
     fun observeAllTasks(): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
+    fun observeTrashedTasks(): Flow<List<TaskEntity>>
+
+    @Query("SELECT COUNT(*) FROM tasks WHERE deletedAt IS NOT NULL")
+    fun observeTrashCount(): Flow<Int>
 
     @Query(
         """
         SELECT * FROM tasks
-        WHERE listId = :listId
+        WHERE deletedAt IS NULL AND listId = :listId
         ORDER BY completed ASC,
                  CASE WHEN dueDate IS NULL THEN 1 ELSE 0 END ASC,
                  dueDate ASC,
@@ -43,7 +50,7 @@ interface TaskDao {
     @Query(
         """
         SELECT * FROM tasks
-        WHERE listId IS NULL
+        WHERE deletedAt IS NULL AND listId IS NULL
         ORDER BY completed ASC,
                  CASE WHEN dueDate IS NULL THEN 1 ELSE 0 END ASC,
                  dueDate ASC,
@@ -111,6 +118,18 @@ interface TaskDao {
         updatedAt: Long
     )
 
+    @Query("UPDATE tasks SET deletedAt = :deletedAt, updatedAt = :deletedAt WHERE id = :taskId")
+    suspend fun moveToTrash(taskId: String, deletedAt: Long)
+
+    @Query("UPDATE tasks SET deletedAt = NULL, updatedAt = :restoredAt WHERE id = :taskId")
+    suspend fun restoreFromTrash(taskId: String, restoredAt: Long)
+
     @Query("DELETE FROM tasks WHERE id = :taskId")
     suspend fun deleteTaskById(taskId: String)
+
+    @Query("DELETE FROM tasks WHERE deletedAt IS NOT NULL")
+    suspend fun emptyTrash()
+
+    @Query("DELETE FROM tasks WHERE deletedAt IS NOT NULL AND deletedAt < :cutoffEpochMillis")
+    suspend fun purgeExpiredTrash(cutoffEpochMillis: Long)
 }

@@ -21,5 +21,6 @@ data class Task(
     val listId: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = createdAt,
-    val status: TaskStatus = if (completed) TaskStatus.DONE else TaskStatus.TODO
+    val status: TaskStatus = if (completed) TaskStatus.DONE else TaskStatus.TODO,
+    val deletedAt: Long? = null
 )

@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,8 +52,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -438,6 +441,7 @@ private fun HomeProfileHeader(
             CalmAvatar(
                 avatarKey = avatarKey,
                 size = 46.dp,
+                displayName = displayName,
                 contentDescription = stringResource(R.string.cd_profile_avatar)
             )
             Spacer(modifier = Modifier.width(CalmSpacing.sm))
@@ -502,11 +506,16 @@ private fun HomeHeroProgressCard(
     var menuExpanded by remember { mutableStateOf(false) }
 
     val percent = (progress * 100).toInt()
+    val phraseIndex = remember { kotlin.random.Random.nextInt(3) }
+    val readyPhrases = listOf(R.string.home_hero_ready_1, R.string.home_hero_ready_2, R.string.home_hero_ready_3)
+    val startPhrases = listOf(R.string.home_hero_start_1, R.string.home_hero_start_2, R.string.home_hero_start_3)
+    val almostPhrases = listOf(R.string.home_hero_almost_1, R.string.home_hero_almost_2, R.string.home_hero_almost_3)
+    val donePhrases = listOf(R.string.home_hero_all_done_1, R.string.home_hero_all_done_2, R.string.home_hero_all_done_3)
     val headlineText = when {
-        totalCount == 0 -> stringResource(R.string.home_hero_ready)
-        percent >= 100 -> stringResource(R.string.home_hero_all_done)
-        percent >= 50 -> stringResource(R.string.home_hero_almost)
-        else -> stringResource(R.string.home_hero_start)
+        totalCount == 0 -> stringResource(readyPhrases[phraseIndex])
+        percent >= 100 -> stringResource(donePhrases[phraseIndex])
+        percent >= 50 -> stringResource(almostPhrases[phraseIndex])
+        else -> stringResource(startPhrases[phraseIndex])
     }
 
     val shape = RoundedCornerShape(CalmRadius.xl)
@@ -523,11 +532,26 @@ private fun HomeHeroProgressCard(
         shape = shape,
         color = colors.heroCardContainer
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(CalmSpacing.lg)
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // Subtle small-size WebP abstract aurora background artwork
+            Image(
+                painter = painterResource(R.drawable.img_hero_card_bg),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+            // Soft dark scrim ensuring crisp white text & progress ring contrast
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(Color(0xFF1F0E4F).copy(alpha = if (colors.isDark) 0.34f else 0.16f))
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(CalmSpacing.lg)
+            ) {
             // Subtle top-right overflow pill matching Figma hero
             Box(modifier = Modifier.align(Alignment.TopEnd)) {
                 Box(
@@ -606,13 +630,14 @@ private fun HomeHeroProgressCard(
                     size = 90.dp,
                     strokeWidth = 8.dp,
                     progressColor = Color.White,
-                    trackColor = Color.White.copy(alpha = 0.25f),
+                    trackColor = Color.White.copy(alpha = 0.28f),
                     labelColor = Color.White,
                     labelStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier
                         .padding(top = CalmSpacing.sm, end = CalmSpacing.xs)
                         .testTag("today_progress_percent")
                 )
+            }
             }
         }
     }

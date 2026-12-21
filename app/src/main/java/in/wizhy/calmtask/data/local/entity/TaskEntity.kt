@@ -39,7 +39,8 @@ data class TaskEntity(
     val createdAt: Long,
     val updatedAt: Long,
     @ColumnInfo(defaultValue = "TODO")
-    val status: String = TaskStatus.TODO.storageKey
+    val status: String = TaskStatus.TODO.storageKey,
+    val deletedAt: Long? = null
 )
 
 fun TaskEntity.toDomain(): Task {
@@ -56,7 +57,8 @@ fun TaskEntity.toDomain(): Task {
         listId = listId,
         createdAt = createdAt,
         updatedAt = updatedAt,
-        status = resolvedStatus
+        status = resolvedStatus,
+        deletedAt = deletedAt
     )
 }
 
@@ -72,5 +74,6 @@ fun Task.toEntity(): TaskEntity = TaskEntity(
     listId = listId,
     createdAt = createdAt,
     updatedAt = updatedAt,
-    status = status.storageKey
+    status = status.storageKey,
+    deletedAt = deletedAt
 )

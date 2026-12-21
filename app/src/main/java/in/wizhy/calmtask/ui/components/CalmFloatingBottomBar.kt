@@ -332,9 +332,21 @@ private fun NotchedBarNavItem(
 ) {
     val colors = CalmTaskTheme.colors
     val label = stringResource(destination.labelRes)
+    val pillBg by animateColorAsState(
+        targetValue = if (selected) colors.primary else androidx.compose.ui.graphics.Color.Transparent,
+        label = "nav_pill_bg"
+    )
     val iconColor by animateColorAsState(
-        targetValue = if (selected) colors.primary else colors.primary.copy(alpha = if (colors.isDark) 0.48f else 0.42f),
+        targetValue = if (selected) {
+            colors.onPrimary
+        } else {
+            colors.textMuted.copy(alpha = if (colors.isDark) 0.78f else 0.72f)
+        },
         label = "nav_icon_color"
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.textMuted,
+        label = "nav_label_color"
     )
 
     Column(
@@ -356,17 +368,27 @@ private fun NotchedBarNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-            contentDescription = null,
-            tint = iconColor,
-            modifier = Modifier.size(CalmIconSize.md)
-        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(CalmRadius.pill))
+                .background(pillBg)
+                .padding(horizontal = 14.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(22.dp)
+            )
+        }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) colors.primary else colors.textSecondary,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium
+            ),
+            color = labelColor,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis

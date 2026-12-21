@@ -21,6 +21,7 @@ object CalmTaskRoutes {
 
     const val ARG_TASK_ID = "taskId"
     const val TASK_DETAIL = "task/{$ARG_TASK_ID}"
+    const val TRASH = "trash"
 
     fun listDetailRoute(listId: String): String = "lists/$listId"
     fun taskDetailRoute(taskId: String): String = "task/$taskId"

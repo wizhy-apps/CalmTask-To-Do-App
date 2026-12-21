@@ -7,14 +7,18 @@ import `in`.wizhy.calmtask.data.local.entity.toEntity
 import `in`.wizhy.calmtask.domain.model.Task
 import `in`.wizhy.calmtask.domain.model.TaskStatus
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
  * Abstraction for Task persistence separating UI/ViewModel from Room details.
+ * Deletions move tasks into a 21-day Trash bin (`deletedAt != null`).
  */
 interface TaskRepository {
     fun observeTodayTasks(todayIso: String): Flow<List<Task>>
     fun observeAllTasks(): Flow<List<Task>>
+    fun observeTrashedTasks(): Flow<List<Task>> = flowOf(emptyList())
+    fun observeTrashCount(): Flow<Int> = flowOf(0)
     fun observeTasksByList(listId: String): Flow<List<Task>>
     fun observeUnassignedTasks(): Flow<List<Task>>
     fun observeTaskById(taskId: String): Flow<Task?>
@@ -25,6 +29,15 @@ interface TaskRepository {
     }
     suspend fun moveTaskToList(taskId: String, listId: String?, timestamp: Long = System.currentTimeMillis())
     suspend fun deleteTask(taskId: String)
+    suspend fun restoreFromTrash(taskId: String, timestamp: Long = System.currentTimeMillis()) {}
+    suspend fun deleteTaskPermanently(taskId: String) = deleteTask(taskId)
+    suspend fun emptyTrash() {}
+    suspend fun purgeExpiredTrash(nowMillis: Long = System.currentTimeMillis()) {}
+
+    companion object {
+        const val TRASH_RETENTION_DAYS: Int = 21
+        const val TRASH_RETENTION_MILLIS: Long = TRASH_RETENTION_DAYS * 24L * 60L * 60L * 1000L
+    }
 }
 
 class RoomTaskRepository(
@@ -48,6 +61,14 @@ class RoomTaskRepository(
             entities.map { it.toDomain() }
         }
 
+    override fun observeTrashedTasks(): Flow<List<Task>> =
+        taskDao.observeTrashedTasks().map { entities ->
+            entities.map { it.toDomain() }
+        }
+
+    override fun observeTrashCount(): Flow<Int> =
+        taskDao.observeTrashCount()
+
     override fun observeTasksByList(listId: String): Flow<List<Task>> =
         taskDao.observeTasksByList(listId).map { entities ->
             entities.map { it.toDomain() }
@@ -63,7 +84,7 @@ class RoomTaskRepository(
 
     override suspend fun upsertTask(task: Task) {
         val validListId = resolveValidListId(task.listId)
-        val sanitizedTask = if (validListId == task.listId) task else task.copy(listId = validListId)
+        val sanitizedTask = task.copy(listId = validListId, deletedAt = null)
         taskDao.upsertTask(sanitizedTask.toEntity())
     }
 
@@ -108,6 +129,23 @@ class RoomTaskRepository(
     }
 
     override suspend fun deleteTask(taskId: String) {
+        taskDao.moveToTrash(taskId, System.currentTimeMillis())
+    }
+
+    override suspend fun restoreFromTrash(taskId: String, timestamp: Long) {
+        taskDao.restoreFromTrash(taskId, timestamp)
+    }
+
+    override suspend fun deleteTaskPermanently(taskId: String) {
         taskDao.deleteTaskById(taskId)
+    }
+
+    override suspend fun emptyTrash() {
+        taskDao.emptyTrash()
+    }
+
+    override suspend fun purgeExpiredTrash(nowMillis: Long) {
+        val cutoff = nowMillis - TaskRepository.TRASH_RETENTION_MILLIS
+        taskDao.purgeExpiredTrash(cutoff)
     }
 }

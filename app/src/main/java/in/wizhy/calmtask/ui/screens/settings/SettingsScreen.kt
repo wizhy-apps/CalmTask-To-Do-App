@@ -33,9 +33,10 @@ import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -101,6 +102,8 @@ fun SettingsScreen(
     onSelectThemeMode: (ThemeMode) -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
+    trashCount: Int = 0,
+    onOpenTrash: () -> Unit = {},
     onReplayOnboarding: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -175,7 +178,7 @@ fun SettingsScreen(
             .testTag("screen_settings")
     ) {
         CalmTopBar(
-            title = stringResource(R.string.nav_profile),
+            title = stringResource(R.string.nav_settings),
             subtitle = stringResource(R.string.settings_subtitle),
             containerColor = Color.Transparent
         )
@@ -204,6 +207,7 @@ fun SettingsScreen(
                         CalmAvatar(
                             avatarKey = uiState.preferences.avatarKey,
                             size = 64.dp,
+                            displayName = uiState.preferences.displayName,
                             modifier = Modifier
                                 .clip(androidx.compose.foundation.shape.CircleShape)
                                 .clickable(role = Role.Button) {
@@ -426,6 +430,24 @@ fun SettingsScreen(
 
                     SettingsDivider()
 
+                    // Trash (21-day auto-delete retention)
+                    SettingsNavigationRow(
+                        icon = Icons.Rounded.DeleteSweep,
+                        iconContainer = colors.dangerContainer,
+                        iconTint = colors.danger,
+                        title = stringResource(R.string.trash_title),
+                        subtitle = stringResource(R.string.trash_subtitle),
+                        trailingValue = if (trashCount > 0) "$trashCount" else null,
+                        trailingValueTestTag = "settings_trash_count",
+                        onClick = {
+                            haptics.press()
+                            onOpenTrash()
+                        },
+                        modifier = Modifier.testTag("settings_trash_row")
+                    )
+
+                    SettingsDivider()
+
                     // Haptic Feedback toggle
                     val hapticsOn = uiState.preferences.hapticsEnabled
                     Row(
@@ -606,6 +628,7 @@ fun SettingsScreen(
     if (showAvatarSheet) {
         AvatarPickerSheet(
             selectedAvatarKey = uiState.preferences.avatarKey,
+            displayName = uiState.preferences.displayName,
             onSelectAvatar = { key ->
                 haptics.tick()
                 viewModel.setAvatarKey(key)
@@ -628,10 +651,11 @@ fun SettingsScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AvatarPickerSheet(
     selectedAvatarKey: String,
+    displayName: String,
     onSelectAvatar: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -641,31 +665,48 @@ private fun AvatarPickerSheet(
         title = stringResource(R.string.profile_avatar_sheet_title),
         modifier = Modifier.testTag("avatar_picker_sheet")
     ) {
-        Row(
+        androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = CalmSpacing.sm),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            maxItemsInEachRow = 3,
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalArrangement = Arrangement.spacedBy(CalmSpacing.md)
         ) {
             CalmAvatars.options.forEach { option ->
                 val isSelected = selectedAvatarKey == option.key
-                Box(
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .border(
-                            width = if (isSelected) 3.dp else 1.dp,
-                            color = if (isSelected) colors.primary else colors.border,
-                            shape = androidx.compose.foundation.shape.CircleShape
-                        )
+                        .clip(RoundedCornerShape(CalmRadius.md))
                         .clickable(role = Role.RadioButton) { onSelectAvatar(option.key) }
-                        .padding(3.dp)
+                        .padding(CalmSpacing.xxs)
                         .testTag("avatar_option_${option.key}")
                 ) {
-                    CalmAvatar(
-                        avatarKey = option.key,
-                        size = 58.dp,
-                        showRing = false,
-                        contentDescription = option.label
+                    Box(
+                        modifier = Modifier
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .border(
+                                width = if (isSelected) 3.dp else 1.5.dp,
+                                color = if (isSelected) colors.primary else colors.border,
+                                shape = androidx.compose.foundation.shape.CircleShape
+                            )
+                            .padding(3.dp)
+                    ) {
+                        CalmAvatar(
+                            avatarKey = option.key,
+                            size = 64.dp,
+                            showRing = false,
+                            displayName = displayName,
+                            contentDescription = option.label
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = option.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isSelected) colors.primary else colors.textSecondary,
+                        maxLines = 1
                     )
                 }
             }

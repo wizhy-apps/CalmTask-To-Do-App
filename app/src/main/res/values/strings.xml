@@ -321,6 +321,52 @@
     <string name="settings_replay_tour_title">Welcome tour</string>
     <string name="settings_replay_tour_subtitle">View the getting started screen again</string>
 
+    <!-- Trash (21-day auto-delete) -->
+    <string name="trash_title">Trash</string>
+    <string name="trash_subtitle">Deleted tasks kept for 21 days</string>
+    <string name="trash_retention_banner">Auto-deletes after 21 days</string>
+    <string name="trash_info_note">Deleted tasks stay here for 21 days before being permanently removed.</string>
+    <string name="trash_empty_title">Trash is empty</string>
+    <string name="trash_empty_desc">Tasks you delete will rest here for 21 days so you can restore them anytime.</string>
+    <string name="trash_days_remaining">Auto-deletes in %1$d days</string>
+    <string name="trash_days_remaining_single">Auto-deletes in 1 day</string>
+    <string name="trash_action_restore">Restore</string>
+    <string name="trash_action_delete_forever">Delete forever</string>
+    <string name="trash_action_empty">Empty Trash</string>
+    <string name="trash_restored_feedback">Task restored from Trash</string>
+    <string name="trash_deleted_forever_feedback">Task permanently deleted</string>
+    <string name="trash_emptied_feedback">Trash emptied</string>
+    <string name="trash_delete_forever_title">Delete permanently?</string>
+    <string name="trash_delete_forever_message">\"%1$s\" will be permanently removed and cannot be restored.</string>
+    <string name="trash_empty_confirm_title">Empty Trash?</string>
+    <string name="trash_empty_confirm_message">All tasks in Trash will be permanently deleted.</string>
+
+    <!-- Multi-Page Welcome Tour -->
+    <string name="tour_skip">Skip</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_page_1_title">Calmly plan\nyour day</string>
+    <string name="tour_page_1_desc">See today\'s progress at a glance with your animated focus ring, Daily Digest bell, and gentle pastel dashboard.</string>
+    <string name="tour_page_2_title">Track tasks\nin 3 clear steps</string>
+    <string name="tour_page_2_desc">Tap any status pill to move tasks from To-do to In Progress to Done — or swipe right to finish and left to remove.</string>
+    <string name="tour_page_3_title">Organize with\ncustom groups</string>
+    <string name="tour_page_3_desc">Group work, study, and personal plans with 16 pastel icons, custom gallery logos, and circular progress rings.</string>
+    <string name="tour_page_4_title">Safe, private\n&amp; tactile</string>
+    <string name="tour_page_4_desc">Everything stays privately on your device with gentle haptic feedback, light/dark themes, and a 21-day Trash safety net.</string>
+
+    <!-- Rotating Home Hero Phrases -->
+    <string name="home_hero_ready_1">Ready to map out\nyour calm day?</string>
+    <string name="home_hero_ready_2">A fresh slate awaits.\nWhat matters today?</string>
+    <string name="home_hero_ready_3">One gentle step at a time.\nAdd your first task!</string>
+    <string name="home_hero_start_1">Off to a great start,\nkeep going!</string>
+    <string name="home_hero_start_2">Nice momentum!\nFocus on one task next.</string>
+    <string name="home_hero_start_3">Small wins build big\ncalm progress.</string>
+    <string name="home_hero_almost_1">Your today\'s task\nalmost done!</string>
+    <string name="home_hero_almost_2">You\'re past halfway —\nstrong calm finish ahead!</string>
+    <string name="home_hero_almost_3">So close to 100%.\nKeep that peaceful flow!</string>
+    <string name="home_hero_all_done_1">All today\'s tasks\nare complete!</string>
+    <string name="home_hero_all_done_2">100% done! Take a\nwell-earned breather.</string>
+    <string name="home_hero_all_done_3">Everything checked off.\nEnjoy your calm evening!</string>
+
     <!-- Phase 9: Accessibility Labels -->
     <string name="cd_date_strip_all">Show all upcoming dates</string>
     <string name="cd_date_strip_day">%1$s %2$s</string>

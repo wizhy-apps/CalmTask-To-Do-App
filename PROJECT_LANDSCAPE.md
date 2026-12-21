@@ -20,7 +20,7 @@
 - **Project Rules:** Also respect app-specific UX/task guidelines in `docs/PROJECT_RULES.md`.
 - **Package Note:** Renamed from `com.aistudio.calmtask.lvqpxn` / `com.example` → `in.wizhy.calmtask` (2026-12-20).
 - **Launcher Icon / Logo:** **Concept 4 (Soft Aurora Ribbon Check)** — follows the global WebP 12-asset rule (+ adaptive/monochrome XMLs, 18 total WebP assets = `83.3 KB`). Keep app-specific branding in `docs/DESIGN_SYSTEM.md`.
-- **Database Schema:** Room `v2` (`MIGRATION_1_2` additive: `tasks.status`, `task_lists.{description,startDate,endDate,logoPath}`).
+- **Database Schema:** Room `v3` (`MIGRATION_1_2` additive: `tasks.status`, `task_lists.{description,startDate,endDate,logoPath}`; `MIGRATION_2_3` additive: `tasks.deletedAt` for 21-day Trash bin).
 
 ---
 

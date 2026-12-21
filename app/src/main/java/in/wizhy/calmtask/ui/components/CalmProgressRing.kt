@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -25,11 +26,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import `in`.wizhy.calmtask.ui.theme.CalmMotion
 import `in`.wizhy.calmtask.ui.theme.CalmTaskTheme
+import kotlin.math.roundToInt
 
 /**
- * Animated circular progress ring with rounded stroke caps and centered percentage label.
- * Used in the Home Hero banner (white arc over translucent white track) and Task Groups cards
- * (vibrant category arc over soft pastel track).
+ * Animated circular progress ring with rounded stroke caps AND a synchronized animated
+ * percentage counter (counts smoothly from 0% / previous value up to the new target).
  */
 @Composable
 fun CalmProgressRing(
@@ -40,7 +41,7 @@ fun CalmProgressRing(
     progressColor: Color = CalmTaskTheme.colors.primary,
     trackColor: Color = CalmTaskTheme.colors.surfaceSubtle,
     labelColor: Color = CalmTaskTheme.colors.textPrimary,
-    labelStyle: TextStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+    labelStyle: TextStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
     showLabel: Boolean = true
 ) {
     val reducedMotion = CalmTaskTheme.isReducedMotion
@@ -50,11 +51,18 @@ fun CalmProgressRing(
         animationSpec = if (reducedMotion) {
             snap()
         } else {
-            tween(durationMillis = CalmMotion.ProgressRingMs, easing = FastOutSlowInEasing)
+            tween(durationMillis = CalmMotion.ProgressRingMs + 150, easing = FastOutSlowInEasing)
         },
         label = "progress_ring"
     )
-    val percent = (clampedTarget * 100).toInt()
+    // Gentle highlight scale pulse while transitioning toward target
+    val isMoving = kotlin.math.abs(animatedProgress - clampedTarget) > 0.01f
+    val labelScale by animateFloatAsState(
+        targetValue = if (isMoving && !reducedMotion) 1.12f else 1f,
+        animationSpec = if (reducedMotion) snap() else tween(durationMillis = 180),
+        label = "progress_label_scale"
+    )
+    val displayedPercent = (animatedProgress * 100f).roundToInt().coerceIn(0, 100)
 
     Box(
         modifier = modifier.size(size),
@@ -93,10 +101,11 @@ fun CalmProgressRing(
 
         if (showLabel) {
             Text(
-                text = "$percent%",
+                text = "$displayedPercent%",
                 style = labelStyle,
                 color = labelColor,
-                maxLines = 1
+                maxLines = 1,
+                modifier = Modifier.scale(labelScale)
             )
         }
     }

@@ -325,7 +325,8 @@ fun CalmSuccessBanner(
 }
 
 /**
- * Reusable Light / Dark / System segmented theme selector used in Settings and Phase 1 verification.
+ * Modern visual Light / Dark / System theme preview card selector.
+ * Displays 3 tactile mini-device previews with animated royal-violet ring & checkmark badge.
  */
 @Composable
 fun CalmThemeModeSelector(
@@ -334,6 +335,7 @@ fun CalmThemeModeSelector(
     modifier: Modifier = Modifier
 ) {
     val colors = CalmTaskTheme.colors
+    val haptics = CalmTaskTheme.haptics
 
     val options = listOf(
         Triple(ThemeMode.LIGHT, R.string.theme_light, Icons.Rounded.LightMode),
@@ -341,67 +343,161 @@ fun CalmThemeModeSelector(
         Triple(ThemeMode.SYSTEM, R.string.theme_system, Icons.Rounded.BrightnessAuto)
     )
 
-    Surface(
+    Row(
         modifier = modifier
             .fillMaxWidth()
+            .selectableGroup()
             .testTag("theme_mode_selector"),
-        shape = RoundedCornerShape(CalmRadius.md),
-        color = colors.surfaceSubtle,
-        border = BorderStroke(CalmBorder.thin, colors.border)
+        horizontalArrangement = Arrangement.spacedBy(CalmSpacing.sm)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectableGroup()
-                .padding(CalmSpacing.xxs),
-            horizontalArrangement = Arrangement.spacedBy(CalmSpacing.xxs)
-        ) {
-            options.forEach { (mode, labelRes, icon) ->
-                val isSelected = selectedMode == mode
-                val label = stringResource(labelRes)
-                val containerColor: Color = if (isSelected) colors.surfaceElevated else Color.Transparent
-                val contentColor: Color = if (isSelected) colors.primary else colors.textSecondary
+        options.forEach { (mode, labelRes, icon) ->
+            val isSelected = selectedMode == mode
+            val label = stringResource(labelRes)
 
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(CalmRadius.lg))
+                    .selectable(
+                        selected = isSelected,
+                        role = Role.RadioButton,
+                        onClick = {
+                            haptics.segmentTick()
+                            onSelectMode(mode)
+                        }
+                    )
+                    .testTag("theme_option_${mode.storageKey.lowercase()}"),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Surface(
                     modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = CalmDimensions.minTouchTarget)
-                        .clip(RoundedCornerShape(CalmRadius.sm))
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.RadioButton,
-                            onClick = { onSelectMode(mode) }
-                        )
-                        .testTag("theme_option_${mode.storageKey.lowercase()}"),
-                    shape = RoundedCornerShape(CalmRadius.sm),
-                    color = containerColor,
-                    contentColor = contentColor,
-                    border = if (isSelected) BorderStroke(CalmBorder.thin, colors.primary) else null,
-                    shadowElevation = if (isSelected && !colors.isDark) CalmElevation.subtle else CalmElevation.none
+                        .fillMaxWidth()
+                        .height(86.dp),
+                    shape = RoundedCornerShape(CalmRadius.md),
+                    color = when (mode) {
+                        ThemeMode.LIGHT -> Color(0xFFF6F3FF)
+                        ThemeMode.DARK -> Color(0xFF1A162B)
+                        ThemeMode.SYSTEM -> Color(0xFFEDE8FF)
+                    },
+                    border = BorderStroke(
+                        width = if (isSelected) 2.5.dp else CalmBorder.thin,
+                        color = if (isSelected) colors.primary else colors.border
+                    ),
+                    shadowElevation = if (isSelected && !colors.isDark) 6.dp else 0.dp
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = CalmSpacing.xxs, vertical = CalmSpacing.sm),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(CalmIconSize.xs),
-                            tint = if (isSelected) colors.primary else colors.textSecondary
-                        )
-                        Spacer(modifier = Modifier.width(CalmSpacing.xxs))
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = contentColor,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        // Mini stylized UI preview bars inside each theme card
+                        when (mode) {
+                            ThemeMode.LIGHT -> MiniThemePreview(
+                                bgBar = Color(0xFFFFFFFF),
+                                accent = Color(0xFF5F33E1),
+                                line = Color(0xFFDAD3F0)
+                            )
+                            ThemeMode.DARK -> MiniThemePreview(
+                                bgBar = Color(0xFF282242),
+                                accent = Color(0xFFA58BFF),
+                                line = Color(0xFF433B66)
+                            )
+                            ThemeMode.SYSTEM -> Row(modifier = Modifier.fillMaxWidth()) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(86.dp)
+                                        .background(Color(0xFFF6F3FF))
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(86.dp)
+                                        .background(Color(0xFF1A162B))
+                                )
+                            }
+                        }
+
+                        if (isSelected) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .size(20.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.primary),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = colors.onPrimary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        } else {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (mode == ThemeMode.DARK) Color(0xFFD3C4FF) else Color(0xFF5F33E1),
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .size(22.dp)
+                            )
+                        }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) colors.primary else colors.textSecondary,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun MiniThemePreview(
+    bgBar: Color,
+    accent: Color,
+    line: Color
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.65f)
+                .height(10.dp)
+                .clip(RoundedCornerShape(CalmRadius.pill))
+                .background(accent)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(20.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(bgBar)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.82f)
+                .height(8.dp)
+                .clip(RoundedCornerShape(CalmRadius.pill))
+                .background(line)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.55f)
+                .height(8.dp)
+                .clip(RoundedCornerShape(CalmRadius.pill))
+                .background(line)
+        )
     }
 }

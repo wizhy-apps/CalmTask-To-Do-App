@@ -13,7 +13,7 @@ import `in`.wizhy.calmtask.data.local.entity.TaskListEntity
 
 @Database(
     entities = [TaskEntity::class, TaskListEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class CalmTaskDatabase : RoomDatabase() {
@@ -39,13 +39,23 @@ abstract class CalmTaskDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Additive migration from schema v2 -> v3:
+         * - Adds nullable `tasks.deletedAt` column to power the 21-day Trash bin.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN deletedAt INTEGER")
+            }
+        }
+
         fun create(context: Context): CalmTaskDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 CalmTaskDatabase::class.java,
                 DATABASE_NAME
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

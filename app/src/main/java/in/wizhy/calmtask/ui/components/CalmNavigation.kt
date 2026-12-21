@@ -80,7 +80,7 @@ enum class CalmTopDestination(
     ),
     SETTINGS(
         route = CalmTaskRoutes.SETTINGS,
-        labelRes = R.string.nav_profile,
+        labelRes = R.string.nav_settings,
         selectedIcon = Icons.Rounded.Person,
         unselectedIcon = Icons.Outlined.Person,
         testTagName = "nav_item_settings"

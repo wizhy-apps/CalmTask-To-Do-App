@@ -4,6 +4,19 @@ All notable changes to CalmTask are recorded chronologically by development phas
 
 ---
 
+## [UI/UX Redesign v2.1] — Welcome Tour, 21-Day Trash, Animated Counter, Avatars & Polish
+
+### Added & Improved
+- **4-Page Interactive Welcome Tour (`OnboardingScreen.kt`):** Replaced single intro page with original swipeable `HorizontalPager` walkthrough (Daily Dashboard, 3-State Workflow & Swipes, Custom Groups & Logos, Privacy/Haptics/21-Day Trash) with animated pill dots and `Skip / Next / Let's Start`.
+- **21-Day Trash Bin (`TrashScreen.kt`, `TrashViewModel.kt`, Room `v2 → v3`):** Additive `MIGRATION_2_3` adds nullable `tasks.deletedAt`. Deleted tasks rest in Trash (accessible under **Settings → Trash** with live count badge), display remaining-days countdown, support **Restore**, **Delete forever**, and **Empty Trash**, and auto-purge after 21 days on app launch.
+- **Unmistakable Active Bottom Nav State (`CalmFloatingBottomBar.kt`):** Selected tab now renders a solid `#5F33E1` pill capsule behind the white active icon + bold primary label vs muted unselected items. Renamed 5th tab back from `Profile` → **`Settings`**.
+- **Animated Percentage Counter (`CalmProgressRing.kt`):** Percentage text counts smoothly (`0% → 70% / 80% / 100%`) in sync with the ring arc with a gentle highlight scale pulse while moving.
+- **Popular Avatars Upgrade (`CalmAvatar.kt`, `res/drawable-nodpi/av_*.webp`):** Replaced 4 basic vector avatars with **9 modern choices**: dynamic user-initial **Monogram** gradient + 8 glossy `256×256` WebP avatars (`Aurora`, `Cozy Cat`, `Astronaut`, `Focus Bot`, `Zen Peak`, `Lotus`, `Coffee`, `Spark` — **`23.2 KB` total**).
+- **Modern Visual Theme Selector (`CalmStateFeedback.kt`):** Upgraded `Light / Dark / System` in Settings to 3 sleek mini-device preview cards with selected violet border & checkmark badge.
+- **Rotating Home Hero Phrases & Background Image (`TodayScreen.kt`, `img_hero_card_bg.webp`):** Added 12 rotating calm phrases across all 4 progress bands (`0%`, `1–49%`, `50–99%`, `100%`) layered over a crisp `3.1 KB` abstract violet/aurora WebP card background.
+
+---
+
 ## [UI/UX Redesign v2] — Figma-Inspired Pastel Aurora, 3-State Status, Haptics & WebP Assets
 
 ### Added & Redesigned
