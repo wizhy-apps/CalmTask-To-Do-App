@@ -4,6 +4,18 @@ All notable changes to CalmTask are recorded chronologically by development phas
 
 ---
 
+## [UI/UX Redesign v2.2] — Smooth Info Sheets, Clean Theme Icons & Quick-Add Auto-Save
+
+### Improved
+- **About & Privacy Bottom Sheets (`SettingsScreen.kt`):** Converted centered `AlertDialog`s to smooth slide-up/down `CalmBottomSheet` modals matching the `Default list` picker animation, with full-width Close button.
+- **Clean Modern Appearance Icons (`CalmStateFeedback.kt`):** Replaced cluttered mini-bar preview cards with sleek minimalist `Light` (`LightMode` sun in warm amber circle), `Dark` (`DarkMode` moon in twilight circle), and `System` (`Smartphone` icon in soft lavender circle) cards.
+- **Quick-Add Task Progressive Disclosure & Auto-Save (`TaskEditorSheet.kt`):**
+  - Opens cleanly with **Title & Description** first for fast capture on the go.
+  - Collapsible **`More options`** pill reveals Due Date, Due Time, Priority, and List on demand (showing a compact summary while collapsed).
+  - **Auto-saves on dismiss** when Title is non-empty (no nagging `"Discard changes?"` prompt); explicit `Cancel` still discards cleanly.
+
+---
+
 ## [UI/UX Redesign v2.1] — Welcome Tour, 21-Day Trash, Animated Counter, Avatars & Polish
 
 ### Added & Improved

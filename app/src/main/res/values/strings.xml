@@ -367,6 +367,11 @@
     <string name="home_hero_all_done_2">100% done! Take a\nwell-earned breather.</string>
     <string name="home_hero_all_done_3">Everything checked off.\nEnjoy your calm evening!</string>
 
+    <!-- Quick Add Progressive Disclosure & Auto-Save -->
+    <string name="editor_more_options">More options</string>
+    <string name="editor_hide_options">Hide options</string>
+    <string name="editor_auto_saved_hint">Auto-saves when you close</string>
+
     <!-- Phase 9: Accessibility Labels -->
     <string name="cd_date_strip_all">Show all upcoming dates</string>
     <string name="cd_date_strip_day">%1$s %2$s</string>

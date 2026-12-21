@@ -999,6 +999,7 @@ private fun DefaultListOptionRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsInfoDialog(
     title: String,
@@ -1007,34 +1008,29 @@ private fun SettingsInfoDialog(
     testTag: String
 ) {
     val colors = CalmTaskTheme.colors
-    AlertDialog(
+    CalmBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = Modifier.testTag(testTag),
-        shape = RoundedCornerShape(CalmRadius.xl),
-        containerColor = colors.surfaceElevated,
-        tonalElevation = CalmElevation.none,
-        title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.textPrimary
-            )
-        },
-        text = {
+        title = title,
+        modifier = Modifier.testTag(testTag)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(CalmSpacing.lg)
+        ) {
             Text(
                 text = body,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = colors.textSecondary
             )
-        },
-        confirmButton = {
             CalmPrimaryButton(
                 text = stringResource(R.string.action_close),
                 onClick = onDismiss,
-                modifier = Modifier.testTag("${testTag}_close_button")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("${testTag}_close_button")
             )
         }
-    )
+    }
 }
 
 @Composable

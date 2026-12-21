@@ -4,8 +4,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,6 +18,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,17 +29,22 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
@@ -48,10 +58,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import `in`.wizhy.calmtask.R
 import `in`.wizhy.calmtask.domain.model.Priority
 import `in`.wizhy.calmtask.domain.model.Task
@@ -123,6 +138,7 @@ fun TaskEditorSheet(
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
+    var showMoreOptions by rememberSaveable(editingTask?.id) { mutableStateOf(false) }
 
     val tomorrowIso = remember(todayIso) { CalmDateUtils.tomorrowIso(todayIso) }
     val nextWeekIso = remember(todayIso) { CalmDateUtils.addDays(todayIso, 7) }
@@ -135,9 +151,22 @@ fun TaskEditorSheet(
         priority != initialPriority ||
         listId != initialListId
 
+    // Auto-save when closing if user has typed a valid title (zero friction on the go!)
     val attemptDismiss: () -> Unit = {
-        if (hasUnsavedChanges) {
-            showDiscardDialog = true
+        val trimmedTitle = title.trim()
+        if (hasUnsavedChanges && trimmedTitle.isNotEmpty()) {
+            haptics.confirm()
+            onSave(
+                TaskEditorResult(
+                    existingTaskId = editingTask?.id,
+                    title = trimmedTitle,
+                    description = description.trim(),
+                    dueDate = dueDate,
+                    dueTime = dueTime,
+                    priority = priority,
+                    listId = listId
+                )
+            )
         } else {
             onDismiss()
         }
@@ -218,7 +247,75 @@ fun TaskEditorSheet(
                 modifier = Modifier.testTag("editor_description_input")
             )
 
-            // Due Date Section
+            // Quick-Add Progressive Disclosure Toggle ("More options")
+            val summaryDate = dueDate?.let { CalmDateUtils.formatRelativeDate(it, todayIso) }
+                ?: stringResource(R.string.editor_date_none)
+            val summaryPriority = when (priority) {
+                Priority.LOW -> stringResource(R.string.priority_low)
+                Priority.MEDIUM -> stringResource(R.string.priority_medium)
+                Priority.HIGH -> stringResource(R.string.priority_high)
+            }
+            val summaryList = listId?.let { id -> availableLists.firstOrNull { it.id == id }?.name }
+            val summaryText = listOfNotNull(summaryDate, summaryPriority, summaryList).joinToString(" · ")
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(CalmRadius.md))
+                    .clickable(role = Role.Button) {
+                        haptics.segmentTick()
+                        showMoreOptions = !showMoreOptions
+                    }
+                    .testTag("editor_more_options_toggle"),
+                shape = RoundedCornerShape(CalmRadius.md),
+                color = colors.primaryContainer.copy(alpha = if (colors.isDark) 0.45f else 0.55f)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = CalmSpacing.md, vertical = CalmSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(CalmSpacing.xs))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(
+                                if (showMoreOptions) R.string.editor_hide_options else R.string.editor_more_options
+                            ),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.primaryInk
+                        )
+                        if (!showMoreOptions) {
+                            Text(
+                                text = summaryText,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = if (showMoreOptions) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = colors.primary
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = showMoreOptions,
+                enter = if (isReducedMotion) EnterTransition.None else fadeIn() + expandVertically(),
+                exit = if (isReducedMotion) ExitTransition.None else fadeOut() + shrinkVertically()
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(CalmSpacing.md)) {
+                    // Due Date Section
             Column(verticalArrangement = Arrangement.spacedBy(CalmSpacing.xs)) {
                 EditorSectionLabel(text = stringResource(R.string.editor_section_due_date))
                 FlowRow(
@@ -372,8 +469,15 @@ fun TaskEditorSheet(
                     }
                 }
             }
+                }
+            }
 
-            Spacer(modifier = Modifier.height(CalmSpacing.xs))
+            Text(
+                text = stringResource(R.string.editor_auto_saved_hint),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textMuted,
+                modifier = Modifier.padding(horizontal = CalmSpacing.xxs)
+            )
 
             // Form Actions
             Row(
@@ -382,14 +486,14 @@ fun TaskEditorSheet(
             ) {
                 CalmSecondaryButton(
                     text = stringResource(R.string.action_cancel),
-                    onClick = attemptDismiss,
+                    onClick = { onDismiss() },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("editor_cancel_button")
                 )
                 CalmPrimaryButton(
                     text = stringResource(
-                        if (isEditMode) R.string.action_update_task else R.string.action_create_task
+                        if (isEditMode) R.string.action_update_task else R.string.action_done
                     ),
                     onClick = attemptSave,
                     modifier = Modifier

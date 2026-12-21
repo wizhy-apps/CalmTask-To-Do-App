@@ -21,11 +21,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -325,8 +325,8 @@ fun CalmSuccessBanner(
 }
 
 /**
- * Modern visual Light / Dark / System theme preview card selector.
- * Displays 3 tactile mini-device previews with animated royal-violet ring & checkmark badge.
+ * Ultra-clean modern Light / Dark / System selector with crisp, instantly recognizable icons
+ * (Sun, Moon, Phone/Contrast) inside soft circular badges and a subtle corner checkmark.
  */
 @Composable
 fun CalmThemeModeSelector(
@@ -340,7 +340,7 @@ fun CalmThemeModeSelector(
     val options = listOf(
         Triple(ThemeMode.LIGHT, R.string.theme_light, Icons.Rounded.LightMode),
         Triple(ThemeMode.DARK, R.string.theme_dark, Icons.Rounded.DarkMode),
-        Triple(ThemeMode.SYSTEM, R.string.theme_system, Icons.Rounded.BrightnessAuto)
+        Triple(ThemeMode.SYSTEM, R.string.theme_system, Icons.Rounded.Smartphone)
     )
 
     Row(
@@ -354,7 +354,28 @@ fun CalmThemeModeSelector(
             val isSelected = selectedMode == mode
             val label = stringResource(labelRes)
 
-            Column(
+            val cardBg = when (mode) {
+                ThemeMode.LIGHT -> Color(0xFFFFFFFF)
+                ThemeMode.DARK -> Color(0xFF191628)
+                ThemeMode.SYSTEM -> if (colors.isDark) Color(0xFF282340) else Color(0xFFF3F0FC)
+            }
+            val badgeBg = when (mode) {
+                ThemeMode.LIGHT -> Color(0xFFFFF3D6)
+                ThemeMode.DARK -> Color(0xFF2E284B)
+                ThemeMode.SYSTEM -> if (colors.isDark) Color(0xFF3A3260) else Color(0xFFE4DDFF)
+            }
+            val iconTint = when (mode) {
+                ThemeMode.LIGHT -> Color(0xFFE08A00)
+                ThemeMode.DARK -> Color(0xFFC9B8FF)
+                ThemeMode.SYSTEM -> if (colors.isDark) Color(0xFFA58BFF) else Color(0xFF5F33E1)
+            }
+            val textColor = when {
+                isSelected -> colors.primary
+                mode == ThemeMode.DARK -> Color(0xFFD5D0E6)
+                else -> colors.textSecondary
+            }
+
+            Surface(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(CalmRadius.lg))
@@ -367,137 +388,67 @@ fun CalmThemeModeSelector(
                         }
                     )
                     .testTag("theme_option_${mode.storageKey.lowercase()}"),
-                horizontalAlignment = Alignment.CenterHorizontally
+                shape = RoundedCornerShape(CalmRadius.lg),
+                color = cardBg,
+                border = BorderStroke(
+                    width = if (isSelected) 2.dp else CalmBorder.thin,
+                    color = if (isSelected) colors.primary else colors.border
+                ),
+                shadowElevation = if (isSelected && !colors.isDark) 4.dp else 0.dp
             ) {
-                Surface(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(86.dp),
-                    shape = RoundedCornerShape(CalmRadius.md),
-                    color = when (mode) {
-                        ThemeMode.LIGHT -> Color(0xFFF6F3FF)
-                        ThemeMode.DARK -> Color(0xFF1A162B)
-                        ThemeMode.SYSTEM -> Color(0xFFEDE8FF)
-                    },
-                    border = BorderStroke(
-                        width = if (isSelected) 2.5.dp else CalmBorder.thin,
-                        color = if (isSelected) colors.primary else colors.border
-                    ),
-                    shadowElevation = if (isSelected && !colors.isDark) 6.dp else 0.dp
+                        .padding(vertical = 14.dp, horizontal = 8.dp)
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        // Mini stylized UI preview bars inside each theme card
-                        when (mode) {
-                            ThemeMode.LIGHT -> MiniThemePreview(
-                                bgBar = Color(0xFFFFFFFF),
-                                accent = Color(0xFF5F33E1),
-                                line = Color(0xFFDAD3F0)
-                            )
-                            ThemeMode.DARK -> MiniThemePreview(
-                                bgBar = Color(0xFF282242),
-                                accent = Color(0xFFA58BFF),
-                                line = Color(0xFF433B66)
-                            )
-                            ThemeMode.SYSTEM -> Row(modifier = Modifier.fillMaxWidth()) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(86.dp)
-                                        .background(Color(0xFFF6F3FF))
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(86.dp)
-                                        .background(Color(0xFF1A162B))
-                                )
-                            }
-                        }
-
-                        if (isSelected) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(6.dp)
-                                    .size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.primary),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    tint = colors.onPrimary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                        } else {
+                    if (isSelected) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(colors.primary),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
-                                imageVector = icon,
+                                imageVector = Icons.Rounded.CheckCircle,
                                 contentDescription = null,
-                                tint = if (mode == ThemeMode.DARK) Color(0xFFD3C4FF) else Color(0xFF5F33E1),
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .size(22.dp)
+                                tint = colors.onPrimary,
+                                modifier = Modifier.size(12.dp)
                             )
                         }
                     }
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(badgeBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = iconTint,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = textColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) colors.primary else colors.textSecondary,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
-    }
-}
-
-@Composable
-private fun MiniThemePreview(
-    bgBar: Color,
-    accent: Color,
-    line: Color
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.65f)
-                .height(10.dp)
-                .clip(RoundedCornerShape(CalmRadius.pill))
-                .background(accent)
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(20.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(bgBar)
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.82f)
-                .height(8.dp)
-                .clip(RoundedCornerShape(CalmRadius.pill))
-                .background(line)
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.55f)
-                .height(8.dp)
-                .clip(RoundedCornerShape(CalmRadius.pill))
-                .background(line)
-        )
     }
 }
