@@ -103,8 +103,8 @@ fun CalmTaskApp(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
-    val userPreferences by settingsRepository.preferencesFlow
-        .collectAsStateWithLifecycle(initialValue = UserPreferences(themeMode = themeMode))
+    val userPreferencesOrNull by settingsRepository.preferencesFlow
+        .collectAsStateWithLifecycle(initialValue = null)
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -244,8 +244,11 @@ fun CalmTaskApp(
                         Modifier.fillMaxSize()
                     }
 
+                    val loadedPreferences = userPreferencesOrNull ?: return@Box
+                    val userPreferences = loadedPreferences
+
                     val startDestination = remember {
-                        if (userPreferences.hasSeenOnboarding) CalmTaskRoutes.TODAY else CalmTaskRoutes.ONBOARDING
+                        if (loadedPreferences.hasSeenOnboarding) CalmTaskRoutes.TODAY else CalmTaskRoutes.ONBOARDING
                     }
 
                     NavHost(
@@ -401,7 +404,7 @@ fun CalmTaskApp(
                                     ) {
                                         coroutineScope.launch {
                                             runCatching {
-                                                taskRepository.upsertTask(deletedTask)
+                                                taskRepository.restoreFromTrash(deletedTask.id)
                                                 showMessage(context.getString(R.string.feedback_task_restored))
                                             }
                                         }
@@ -478,7 +481,7 @@ fun CalmTaskApp(
 
     if (showQuickAddTask) {
         val todayIso = remember { CalmDateUtils.todayIso() }
-        val resolvedDefaultListId = userPreferences.defaultListId?.takeIf { id ->
+        val resolvedDefaultListId = userPreferencesOrNull?.defaultListId?.takeIf { id ->
             allLists.any { it.id == id }
         }
         TaskEditorSheet(

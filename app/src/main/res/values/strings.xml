@@ -4,9 +4,6 @@
     <!-- Primary Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_tasks">Tasks</string>
-    <string name="nav_profile">Profile</string>
-    <string name="nav_today">Today</string>
-    <string name="nav_upcoming">Upcoming</string>
     <string name="nav_lists">Lists</string>
     <string name="nav_completed">Completed</string>
     <string name="nav_settings">Settings</string>
@@ -66,7 +63,6 @@
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_save">Save</string>
-    <string name="action_create_task">Save task</string>
     <string name="action_update_task">Save changes</string>
     <string name="action_discard">Discard</string>
     <string name="action_keep_editing">Keep editing</string>
@@ -112,9 +108,7 @@
     <string name="upcoming_subtitle_count">%1$d scheduled ahead</string>
     <string name="upcoming_subtitle_empty">Clear schedule ahead</string>
     <string name="upcoming_filter_all">All</string>
-    <string name="upcoming_filter_show_completed">Completed (%1$d)</string>
     <string name="upcoming_filter_custom_date">Selected: %1$s</string>
-    <string name="upcoming_clear_date_filter">Show all</string>
     <string name="upcoming_section_no_date">No due date</string>
     <string name="upcoming_group_count">%1$d</string>
     <string name="upcoming_empty_all_title">Nothing scheduled ahead</string>
@@ -149,8 +143,6 @@
     <string name="list_editor_name_label">List name</string>
     <string name="list_editor_name_placeholder">e.g. Reading, Travel, Side Project</string>
     <string name="list_editor_name_error">Please enter a list name.</string>
-    <string name="list_editor_icon_label">Icon</string>
-    <string name="list_editor_accent_label">Accent</string>
     <string name="action_create_list">Create list</string>
     <string name="action_save_list">Save list</string>
 
@@ -270,15 +262,8 @@
     <string name="cd_open_setting_detail">Open %1$s</string>
 
     <!-- Phase 5: Onboarding, Home Dashboard & Daily Digest -->
-    <string name="onboarding_title">Task Management &amp;\nTo-Do List</string>
-    <string name="onboarding_subtitle">This productive tool helps you organize your daily tasks and projects calmly, all in one place.</string>
     <string name="onboarding_cta">Let\'s Start</string>
-    <string name="onboarding_hero_cd">Calm task planning illustration</string>
     <string name="home_hello_caption">Hello!</string>
-    <string name="home_hero_ready">Ready to map out\nyour calm day?</string>
-    <string name="home_hero_start">Off to a great start,\nkeep going!</string>
-    <string name="home_hero_almost">Your today\'s task\nalmost done!</string>
-    <string name="home_hero_all_done">All today\'s tasks\nare complete!</string>
     <string name="home_hero_view_task">View Task</string>
     <string name="home_section_in_progress">In Progress</string>
     <string name="home_section_up_next">Up Next</string>

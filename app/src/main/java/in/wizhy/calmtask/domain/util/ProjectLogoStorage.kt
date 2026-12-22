@@ -30,8 +30,27 @@ object ProjectLogoStorage {
         logoId: String = UUID.randomUUID().toString()
     ): String? = withContext(Dispatchers.IO) {
         runCatching {
-            val rawBitmap = context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                BitmapFactory.decodeStream(input)
+            val resolver = context.contentResolver
+            val boundsOptions = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            resolver.openInputStream(sourceUri)?.use { input ->
+                BitmapFactory.decodeStream(input, null, boundsOptions)
+            } ?: return@withContext null
+
+            if (boundsOptions.outWidth <= 0 || boundsOptions.outHeight <= 0) {
+                return@withContext null
+            }
+
+            val decodeOptions = BitmapFactory.Options().apply {
+                inSampleSize = calculateInSampleSize(
+                    width = boundsOptions.outWidth,
+                    height = boundsOptions.outHeight,
+                    targetSize = TARGET_SIZE_PX
+                )
+            }
+            val rawBitmap = resolver.openInputStream(sourceUri)?.use { input ->
+                BitmapFactory.decodeStream(input, null, decodeOptions)
             } ?: return@withContext null
 
             val cropped = centerCropSquare(rawBitmap, TARGET_SIZE_PX)
@@ -54,6 +73,11 @@ object ProjectLogoStorage {
             bitmapCache.put(path, cropped)
             path
         }.getOrNull()
+    }
+
+    fun getCachedBitmap(path: String?): Bitmap? {
+        if (path.isNullOrBlank()) return null
+        return bitmapCache.get(path)?.takeUnless { it.isRecycled }
     }
 
     fun loadBitmap(path: String?): Bitmap? {
@@ -88,5 +112,14 @@ object ProjectLogoStorage {
         }
         if (square !== source && square !== scaled) square.recycle()
         return scaled
+    }
+
+    private fun calculateInSampleSize(width: Int, height: Int, targetSize: Int): Int {
+        val shortSide = minOf(width, height)
+        var inSampleSize = 1
+        while (shortSide / (inSampleSize * 2) >= targetSize) {
+            inSampleSize *= 2
+        }
+        return inSampleSize
     }
 }

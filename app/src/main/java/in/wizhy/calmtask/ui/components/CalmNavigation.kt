@@ -22,16 +22,11 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -41,8 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import `in`.wizhy.calmtask.R
 import `in`.wizhy.calmtask.ui.navigation.CalmTaskRoutes
-import `in`.wizhy.calmtask.ui.theme.CalmBorder
-import `in`.wizhy.calmtask.ui.theme.CalmElevation
 import `in`.wizhy.calmtask.ui.theme.CalmIconSize
 import `in`.wizhy.calmtask.ui.theme.CalmSpacing
 import `in`.wizhy.calmtask.ui.theme.CalmTaskTheme
@@ -85,67 +78,6 @@ enum class CalmTopDestination(
         unselectedIcon = Icons.Outlined.Person,
         testTagName = "nav_item_settings"
     )
-}
-
-/**
- * Mobile bottom navigation bar explicitly respecting [WindowInsets.navigationBars].
- */
-@Composable
-fun CalmBottomNavBar(
-    currentRoute: String?,
-    onSelectDestination: (CalmTopDestination) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = CalmTaskTheme.colors
-
-    Surface(
-        modifier = modifier.testTag("calm_bottom_nav_bar"),
-        color = colors.surface,
-        tonalElevation = CalmElevation.none
-    ) {
-        androidx.compose.foundation.layout.Column {
-            HorizontalDivider(thickness = CalmBorder.thin, color = colors.divider)
-            NavigationBar(
-                containerColor = colors.surface,
-                contentColor = colors.textPrimary,
-                tonalElevation = CalmElevation.none,
-                windowInsets = WindowInsets.navigationBars
-            ) {
-                CalmTopDestination.entries.forEach { destination ->
-                    val selected = currentRoute == destination.route
-                    val label = stringResource(destination.labelRes)
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { onSelectDestination(destination) },
-                        modifier = Modifier.testTag(destination.testTagName),
-                        icon = {
-                            Icon(
-                                imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                                contentDescription = label,
-                                modifier = Modifier.size(CalmIconSize.md)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        alwaysShowLabel = true,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = colors.onAccent,
-                            selectedTextColor = colors.textPrimary,
-                            indicatorColor = colors.accent.copy(alpha = if (colors.isDark) 1f else 0.55f),
-                            unselectedIconColor = if (colors.isDark) colors.textMuted else colors.textMutedDecorative,
-                            unselectedTextColor = colors.textSecondary
-                        )
-                    )
-                }
-            }
-        }
-    }
 }
 
 /**

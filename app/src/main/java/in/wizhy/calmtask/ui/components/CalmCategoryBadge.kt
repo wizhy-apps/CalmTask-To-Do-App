@@ -1,5 +1,6 @@
 package `in`.wizhy.calmtask.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -8,7 +9,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import `in`.wizhy.calmtask.domain.util.ProjectLogoStorage
 import `in`.wizhy.calmtask.ui.theme.CalmListStyle
 import `in`.wizhy.calmtask.ui.theme.CalmRadius
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Renders either a custom local WebP project logo (when [logoPath] is set and readable)
@@ -34,13 +38,21 @@ fun CalmCategoryBadge(
     iconSize: Dp = (size * 0.52f),
     cornerRadius: Dp = CalmRadius.sm
 ) {
-    val customBitmap = remember(logoPath) {
-        ProjectLogoStorage.loadBitmap(logoPath)
+    val customBitmap by produceState<Bitmap?>(
+        initialValue = ProjectLogoStorage.getCachedBitmap(logoPath),
+        key1 = logoPath
+    ) {
+        if (value == null && !logoPath.isNullOrBlank()) {
+            value = withContext(Dispatchers.IO) {
+                ProjectLogoStorage.loadBitmap(logoPath)
+            }
+        }
     }
 
     val shape = RoundedCornerShape(cornerRadius)
 
-    if (customBitmap != null) {
+    val loadedBitmap = customBitmap
+    if (loadedBitmap != null) {
         Box(
             modifier = modifier
                 .size(size)
@@ -48,7 +60,7 @@ fun CalmCategoryBadge(
             contentAlignment = Alignment.Center
         ) {
             Image(
-                bitmap = customBitmap.asImageBitmap(),
+                bitmap = loadedBitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

@@ -1,6 +1,5 @@
 package `in`.wizhy.calmtask.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -143,50 +142,6 @@ fun CalmPriorityBadge(
             )
             Text(
                 text = stringResource(labelRes),
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-/**
- * Compact read-only metadata pill (due date/time, list name, tag).
- */
-@Composable
-fun CalmMetadataChip(
-    text: String,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    containerColor: Color = CalmTaskTheme.colors.surfaceSubtle,
-    contentColor: Color = CalmTaskTheme.colors.textSecondary
-) {
-    val colors = CalmTaskTheme.colors
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(CalmRadius.xs),
-        color = containerColor,
-        contentColor = contentColor,
-        border = BorderStroke(
-            CalmBorder.thin,
-            if (colors.isDark) colors.border else colors.divider
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = CalmSpacing.xs, vertical = CalmSpacing.xxs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CalmSpacing.xxs)
-        ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-            Text(
-                text = text,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

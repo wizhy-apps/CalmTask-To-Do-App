@@ -288,43 +288,6 @@ fun CalmErrorState(
 }
 
 /**
- * Inline calm success banner for completion milestones or confirmations.
- */
-@Composable
-fun CalmSuccessBanner(
-    message: String,
-    modifier: Modifier = Modifier
-) {
-    val colors = CalmTaskTheme.colors
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("calm_success_banner"),
-        shape = RoundedCornerShape(CalmRadius.sm),
-        color = colors.success.copy(alpha = if (colors.isDark) 0.25f else 0.65f),
-        border = BorderStroke(CalmBorder.thin, colors.success)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = CalmSpacing.md, vertical = CalmSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.CheckCircle,
-                contentDescription = null,
-                tint = if (colors.isDark) colors.success else colors.successForeground,
-                modifier = Modifier.size(CalmIconSize.sm)
-            )
-            Spacer(modifier = Modifier.width(CalmSpacing.sm))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textPrimary
-            )
-        }
-    }
-}
-
-/**
  * Ultra-clean modern Light / Dark / System selector with crisp, instantly recognizable icons
  * (Sun, Moon, Phone/Contrast) inside soft circular badges and a subtle corner checkmark.
  */

@@ -63,9 +63,6 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
     fun observeTaskById(taskId: String): Flow<TaskEntity?>
 
-    @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
-    suspend fun getTaskById(taskId: String): TaskEntity?
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertTask(task: TaskEntity)
 

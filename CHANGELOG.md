@@ -4,6 +4,23 @@ All notable changes to CalmTask are recorded chronologically by development phas
 
 ---
 
+## [Phase 3 Cleanup & Optimization] — Dead-Code Removal, R8 Shrinking & Performance Fixes
+
+### Removed
+- **Dead UI & DAO code:** Deleted orphaned `CalmTaskRow.kt` (376 LOC), unused `CalmMetadataChip` (`CalmChips.kt`), `CalmBottomNavBar` (`CalmNavigation.kt`), `CalmSuccessBanner` (`CalmStateFeedback.kt`), and `TaskDao.getTaskById`.
+- **Unused assets & strings:** Deleted unreferenced `res/drawable-nodpi/ic_launcher_foreground.webp` and removed 15 unused string entries from `strings.xml`.
+- **Unused Gradle plugins:** Removed unused `libs.plugins.secrets` and `libs.plugins.google.services` plugins and their configuration blocks from `build.gradle.kts` and `app/build.gradle.kts`.
+
+### Optimized & Fixed
+- **Release R8 / Resource Shrinking (`app/build.gradle.kts`, `app/proguard-rules.pro`):** Enabled `isMinifyEnabled = true` and `isShrinkResources = true` for `release`, added minimal Room/DataStore/Serialization keep rules with preserved line numbers, excluded `/META-INF/{AL2.0,LGPL2.1}`, and set `localeFilters += listOf("en")`.
+- **Bitmap downsampling (`ProjectLogoStorage.kt`):** Added `inJustDecodeBounds` + power-of-two `inSampleSize` decoding before center-cropping to `256×256` WebP to avoid large gallery heap spikes.
+- **Async logo decoding (`CalmCategoryBadge.kt`):** Switched custom logo loading to `produceState` + `withContext(Dispatchers.IO)` on cache miss with synchronous `getCachedBitmap` fast-path.
+- **Cached aurora brushes (`CalmAuroraBackground.kt`):** Replaced per-frame `Canvas` gradient allocation with `Modifier.drawWithCache`.
+- **Undo delete & cold-start flash (`CalmTaskApp.kt`):** Used `taskRepository.restoreFromTrash(deletedTask.id)` for undo delete and waited for the first DataStore emission (`UserPreferences?`) before locking `startDestination`.
+- **Ignore hygiene (`.gitignore`):** Added `backup_*/`, `*.bak`, and `*.zip`.
+
+---
+
 ## [UI/UX Redesign v2.2] — Smooth Info Sheets, Clean Theme Icons & Quick-Add Auto-Save
 
 ### Improved
