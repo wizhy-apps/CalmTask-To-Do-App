@@ -8,6 +8,7 @@ import `in`.wizhy.calmtask.data.repository.TaskRepository
 import `in`.wizhy.calmtask.domain.model.Task
 import `in`.wizhy.calmtask.domain.model.TaskList
 import `in`.wizhy.calmtask.domain.util.CalmDateUtils
+import `in`.wizhy.calmtask.domain.util.ProjectLogoStorage
 import `in`.wizhy.calmtask.ui.navigation.CalmTaskRoutes
 import `in`.wizhy.calmtask.ui.screens.taskeditor.TaskEditorResult
 import kotlinx.coroutines.Job
@@ -267,6 +268,9 @@ class ListDetailViewModel(
                         updatedAt = clockMillisProvider()
                     )
                 )
+                if (!existing.logoPath.isNullOrBlank() && existing.logoPath != logoPath) {
+                    ProjectLogoStorage.deleteLogo(existing.logoPath)
+                }
                 _effects.send(ListDetailUiEffect.ListUpdated)
             }.onFailure {
                 _effects.send(ListDetailUiEffect.ActionError)

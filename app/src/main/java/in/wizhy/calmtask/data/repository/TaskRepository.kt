@@ -3,6 +3,7 @@ package `in`.wizhy.calmtask.data.repository
 import `in`.wizhy.calmtask.data.local.dao.TaskDao
 import `in`.wizhy.calmtask.data.local.dao.TaskListDao
 import `in`.wizhy.calmtask.data.local.entity.toDomain
+import `in`.wizhy.calmtask.data.local.entity.toDomainList
 import `in`.wizhy.calmtask.data.local.entity.toEntity
 import `in`.wizhy.calmtask.domain.model.Task
 import `in`.wizhy.calmtask.domain.model.TaskStatus
@@ -28,11 +29,11 @@ interface TaskRepository {
         setTaskCompleted(taskId, status.isDone, timestamp)
     }
     suspend fun moveTaskToList(taskId: String, listId: String?, timestamp: Long = System.currentTimeMillis())
-    suspend fun deleteTask(taskId: String)
-    suspend fun restoreFromTrash(taskId: String, timestamp: Long = System.currentTimeMillis()) {}
+    suspend fun deleteTask(taskId: String, timestamp: Long = System.currentTimeMillis())
+    suspend fun restoreFromTrash(taskId: String, timestamp: Long = System.currentTimeMillis())
     suspend fun deleteTaskPermanently(taskId: String) = deleteTask(taskId)
-    suspend fun emptyTrash() {}
-    suspend fun purgeExpiredTrash(nowMillis: Long = System.currentTimeMillis()) {}
+    suspend fun emptyTrash()
+    suspend fun purgeExpiredTrash(nowMillis: Long = System.currentTimeMillis())
 
     companion object {
         const val TRASH_RETENTION_DAYS: Int = 21
@@ -53,17 +54,17 @@ class RoomTaskRepository(
 
     override fun observeTodayTasks(todayIso: String): Flow<List<Task>> =
         taskDao.observeTodayTasks(todayIso).map { entities ->
-            entities.map { it.toDomain() }
+            entities.toDomainList()
         }
 
     override fun observeAllTasks(): Flow<List<Task>> =
         taskDao.observeAllTasks().map { entities ->
-            entities.map { it.toDomain() }
+            entities.toDomainList()
         }
 
     override fun observeTrashedTasks(): Flow<List<Task>> =
         taskDao.observeTrashedTasks().map { entities ->
-            entities.map { it.toDomain() }
+            entities.toDomainList()
         }
 
     override fun observeTrashCount(): Flow<Int> =
@@ -71,12 +72,12 @@ class RoomTaskRepository(
 
     override fun observeTasksByList(listId: String): Flow<List<Task>> =
         taskDao.observeTasksByList(listId).map { entities ->
-            entities.map { it.toDomain() }
+            entities.toDomainList()
         }
 
     override fun observeUnassignedTasks(): Flow<List<Task>> =
         taskDao.observeUnassignedTasks().map { entities ->
-            entities.map { it.toDomain() }
+            entities.toDomainList()
         }
 
     override fun observeTaskById(taskId: String): Flow<Task?> =
@@ -128,8 +129,8 @@ class RoomTaskRepository(
         )
     }
 
-    override suspend fun deleteTask(taskId: String) {
-        taskDao.moveToTrash(taskId, System.currentTimeMillis())
+    override suspend fun deleteTask(taskId: String, timestamp: Long) {
+        taskDao.moveToTrash(taskId, timestamp)
     }
 
     override suspend fun restoreFromTrash(taskId: String, timestamp: Long) {

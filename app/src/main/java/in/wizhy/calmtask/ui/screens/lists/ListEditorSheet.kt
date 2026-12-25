@@ -445,6 +445,10 @@ private fun GroupLogoPickerSheet(
             scope.launch {
                 val savedPath = ProjectLogoStorage.saveFromUri(context, uri)
                 if (savedPath != null) {
+                    val previousPath = selectedLogoPath
+                    if (previousPath != null && previousPath != initialLogoPath && previousPath != savedPath) {
+                        ProjectLogoStorage.deleteLogo(previousPath)
+                    }
                     haptics.confirm()
                     selectedLogoPath = savedPath
                     isPhotoTab = true

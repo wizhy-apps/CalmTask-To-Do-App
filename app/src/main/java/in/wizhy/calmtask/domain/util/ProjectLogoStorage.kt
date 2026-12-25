@@ -1,5 +1,6 @@
 package `in`.wizhy.calmtask.domain.util
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -21,8 +22,21 @@ object ProjectLogoStorage {
     private const val DIR_NAME = "project_logos"
     private const val TARGET_SIZE_PX = 256
     private const val WEBP_QUALITY = 85
+    private const val DEFAULT_CACHE_SIZE = 24
+    private const val LOW_RAM_CACHE_SIZE = 12
 
-    private val bitmapCache = object : LruCache<String, Bitmap>(24) {}
+    @Volatile
+    private var bitmapCache = object : LruCache<String, Bitmap>(DEFAULT_CACHE_SIZE) {}
+
+    /**
+     * Sizes the in-memory bitmap cache based on device RAM class (12 on low-RAM devices, 24 otherwise).
+     * Safe to call once from Application.onCreate().
+     */
+    fun configure(context: Context) {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val targetSize = if (am?.isLowRamDevice == true) LOW_RAM_CACHE_SIZE else DEFAULT_CACHE_SIZE
+        bitmapCache.resize(targetSize)
+    }
 
     suspend fun saveFromUri(
         context: Context,

@@ -33,7 +33,6 @@ data class UpcomingDateGroup(
     val tasks: List<Task>
 ) {
     val totalCount: Int get() = tasks.size
-    val activeCount: Int get() = tasks.count { !it.completed }
 }
 
 enum class TasksPillFilter {
@@ -108,10 +107,6 @@ class UpcomingViewModel(
 
     fun selectStatusFilter(filter: TasksPillFilter) {
         selectedStatusFilterFlow.value = filter
-    }
-
-    fun toggleShowCompleted() {
-        showCompletedFlow.value = !showCompletedFlow.value
     }
 
     fun retry() {

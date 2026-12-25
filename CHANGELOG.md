@@ -4,6 +4,24 @@ All notable changes to CalmTask are recorded chronologically by development phas
 
 ---
 
+## [Claude Review Fixes — Phases 1–3] — Dead-Code Cleanup, Logo Leak Fix, Theme & Backup Hardening
+
+### Added & Hardened
+- **Release signing env guard (`app/build.gradle.kts`):** Fails loudly with a `GradleException` only when release signing/packaging tasks run without `KEYSTORE_PATH`, `STORE_PASSWORD`, or `KEY_PASSWORD` (debug builds and sync unaffected).
+- **Material base theme + night variant (`res/values/themes.xml`, `res/values-night/themes.xml`):** Upgraded parent from `android:Theme.DeviceDefault.NoActionBar` to `android:Theme.Material.Light.NoActionBar` (Light) and `android:Theme.Material.NoActionBar` (Dark).
+- **Room backup rules (`res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml`):** Added explicit exclusions for `calmtask.db-wal` and `calmtask.db-shm` across cloud backup and device transfer.
+- **Low-RAM logo cache sizing (`ProjectLogoStorage.kt`, `CalmTaskApplication.kt`):** Added `configure(context)` to cap LRU cache at `12` on `ActivityManager.isLowRamDevice` (`24` otherwise).
+
+### Fixed
+- **Group logo file leak (`ListEditorSheet.kt`, `ListsViewModel.kt`, `ListDetailViewModel.kt`):** Wired `ProjectLogoStorage.deleteLogo(...)` on intermediate gallery replacement, saved logo replace/clear, and group deletion.
+- **Repository safety & clock injection (`TaskRepository.kt`, `FakeTaskRepositories.kt`, `TaskEntity.kt`, `CalmTaskApp.kt`):** Made `restoreFromTrash`, `emptyTrash`, and `purgeExpiredTrash` abstract; added `List<TaskEntity>.toDomainList()`; injected `timestamp` into `deleteTask` and `clockMillisProvider` into `CalmTaskApp`.
+
+### Removed
+- **Template tests & dead code:** Deleted `ExampleUnitTest.kt`, `ExampleRobolectricTest.kt`, and `ExampleInstrumentedTest.kt`; removed unused `UpcomingViewModel.activeCount`, `UpcomingViewModel.toggleShowCompleted()`, `UserPreferences.calendarDayOfWeek`, and `Tokens.kt → xxxl`.
+- **Unused Gradle catalog entries (`app/build.gradle.kts`, `gradle/libs.versions.toml`):** Removed commented-out dependencies and matching unused library/version/plugin aliases.
+
+---
+
 ## [Phase 3 Cleanup & Optimization] — Dead-Code Removal, R8 Shrinking & Performance Fixes
 
 ### Removed

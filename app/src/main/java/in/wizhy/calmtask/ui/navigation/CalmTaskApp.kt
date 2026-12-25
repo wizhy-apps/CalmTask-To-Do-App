@@ -96,7 +96,8 @@ fun CalmTaskApp(
     settingsRepository: SettingsRepository = remember {
         InMemorySettingsRepository(UserPreferences(themeMode = themeMode))
     },
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    clockMillisProvider: () -> Long = { System.currentTimeMillis() }
 ) {
     val colors = CalmTaskTheme.colors
     val reducedMotion = CalmTaskTheme.isReducedMotion
@@ -493,7 +494,7 @@ fun CalmTaskApp(
             onSave = { result ->
                 coroutineScope.launch {
                     runCatching {
-                        val now = System.currentTimeMillis()
+                        val now = clockMillisProvider()
                         taskRepository.upsertTask(
                             Task(
                                 title = result.title,

@@ -79,8 +79,35 @@ class FakeTaskRepository(initialTasks: List<Task> = emptyList()) : TaskRepositor
         }
     }
 
-    override suspend fun deleteTask(taskId: String) {
+    override suspend fun deleteTask(taskId: String, timestamp: Long) {
+        tasksFlow.update { current ->
+            current.map { task ->
+                if (task.id == taskId) task.copy(deletedAt = timestamp, updatedAt = timestamp) else task
+            }
+        }
+    }
+
+    override suspend fun restoreFromTrash(taskId: String, timestamp: Long) {
+        tasksFlow.update { current ->
+            current.map { task ->
+                if (task.id == taskId) task.copy(deletedAt = null, updatedAt = timestamp) else task
+            }
+        }
+    }
+
+    override suspend fun deleteTaskPermanently(taskId: String) {
         tasksFlow.update { current -> current.filterNot { it.id == taskId } }
+    }
+
+    override suspend fun emptyTrash() {
+        tasksFlow.update { current -> current.filter { it.deletedAt == null } }
+    }
+
+    override suspend fun purgeExpiredTrash(nowMillis: Long) {
+        val cutoff = nowMillis - TaskRepository.TRASH_RETENTION_MILLIS
+        tasksFlow.update { current ->
+            current.filter { task -> task.deletedAt == null || task.deletedAt >= cutoff }
+        }
     }
 
     /**

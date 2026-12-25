@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import `in`.wizhy.calmtask.data.repository.TaskListRepository
 import `in`.wizhy.calmtask.data.repository.TaskRepository
 import `in`.wizhy.calmtask.domain.model.TaskList
+import `in`.wizhy.calmtask.domain.util.ProjectLogoStorage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -168,6 +169,9 @@ class ListsViewModel(
                         updatedAt = clockMillisProvider()
                     )
                 )
+                if (!existing.logoPath.isNullOrBlank() && existing.logoPath != logoPath) {
+                    ProjectLogoStorage.deleteLogo(existing.logoPath)
+                }
                 _effects.send(ListsUiEffect.ListUpdated)
             }.onFailure {
                 _effects.send(ListsUiEffect.ActionError)
@@ -179,6 +183,9 @@ class ListsViewModel(
         viewModelScope.launch {
             runCatching {
                 taskListRepository.deleteList(summary.list.id)
+                if (!summary.list.logoPath.isNullOrBlank()) {
+                    ProjectLogoStorage.deleteLogo(summary.list.logoPath)
+                }
                 _effects.send(
                     ListsUiEffect.ListDeleted(
                         listName = summary.list.name,

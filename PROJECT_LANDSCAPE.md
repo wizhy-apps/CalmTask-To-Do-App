@@ -12,7 +12,7 @@
 | **GitHub Repository** | `https://github.com/wizhy-apps/CalmTask-To-Do-App` |
 | **Active Branch** | `main` |
 | **Version / SDKs** | `1.0` • `minSdk = 24`, `compileSdk = 36`, `targetSdk = 36` |
-| **Status** | UI/UX Redesign Complete (Figma-inspired pastel aurora, 3-state status, haptics, WebP Concept 4 icon) |
+| **Status** | Claude Review Fixes Complete (dead code cleaned, logo leak fixed, low-RAM LRU, Material Light/Dark themes, Room backup rules) |
 
 ---
 

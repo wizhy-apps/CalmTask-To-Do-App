@@ -62,6 +62,8 @@ fun TaskEntity.toDomain(): Task {
     )
 }
 
+fun List<TaskEntity>.toDomainList(): List<Task> = map { it.toDomain() }
+
 fun Task.toEntity(): TaskEntity = TaskEntity(
     id = id,
     title = title,

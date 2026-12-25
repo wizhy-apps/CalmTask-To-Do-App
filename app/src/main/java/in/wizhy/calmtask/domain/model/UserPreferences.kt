@@ -1,16 +1,13 @@
 package `in`.wizhy.calmtask.domain.model
 
-import java.util.Calendar
-
 /**
  * User-selected first day of the week preference.
  */
 enum class StartOfWeek(
-    val storageKey: String,
-    val calendarDayOfWeek: Int
+    val storageKey: String
 ) {
-    MONDAY("MONDAY", Calendar.MONDAY),
-    SUNDAY("SUNDAY", Calendar.SUNDAY);
+    MONDAY("MONDAY"),
+    SUNDAY("SUNDAY");
 
     companion object {
         fun fromStorageKey(value: String?): StartOfWeek =

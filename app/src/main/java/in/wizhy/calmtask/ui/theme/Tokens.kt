@@ -16,7 +16,6 @@ object CalmSpacing {
     val lg = 20.dp
     val xl = 24.dp
     val xxl = 32.dp
-    val xxxl = 48.dp
 }
 
 /**
